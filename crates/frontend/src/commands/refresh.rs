@@ -129,7 +129,7 @@ impl CommandHandler {
 				Err(err) => log::error!("Failed to get remote game database path: {err}"),
 			}
 
-			if let Err(err) = runtime::block_on(refresh_dynamic_tags(&database)) {
+			if let Err(err) = runtime::block_on(refresh_dynamic_tags(&database, true)) {
 				log::error!("Failed to refresh dynamic tag values: {err}");
 			}
 

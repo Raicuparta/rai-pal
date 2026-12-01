@@ -42,7 +42,7 @@ impl fmt::Display for DynamicTagValue {
 	}
 }
 
-pub async fn refresh_dynamic_tags(db: &Db) -> Result<bool> {
+pub async fn refresh_dynamic_tags(db: &Db, force: bool) -> Result<bool> {
 	let tags = db.get_mod_tags()?;
 	let mut fetch_times = db.get_dynamic_tag_fetch_times()?;
 	let now = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs())?;
@@ -55,9 +55,10 @@ pub async fn refresh_dynamic_tags(db: &Db) -> Result<bool> {
 
 		let interval = i64::from(3600 / dynamic.per_hour.max(1)).max(1);
 
-		if fetch_times
-			.get(&tag_id)
-			.is_some_and(|last| now.saturating_sub(*last) < interval)
+		if !force
+			&& fetch_times
+				.get(&tag_id)
+				.is_some_and(|last| now.saturating_sub(*last) < interval)
 		{
 			continue;
 		}

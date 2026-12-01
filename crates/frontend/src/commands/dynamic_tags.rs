@@ -35,7 +35,7 @@ fn refresh(database: &Db) {
 		return;
 	}
 
-	let changed = match runtime::block_on(refresh_dynamic_tags(database)) {
+	let changed = match runtime::block_on(refresh_dynamic_tags(database, false)) {
 		Ok(changed) => changed,
 		Err(err) => {
 			log::error!("Failed to refresh dynamic tag values: {err}");
