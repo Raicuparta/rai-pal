@@ -34,6 +34,7 @@ export enum Icon {
     mod-sources,
     mods,
     more,
+    os,
     play,
     play-exe,
     plus,
@@ -69,6 +70,7 @@ export enum Icon {
     light-mode,
     dark-mode,
     sort,
+    tag,
 }
 
 export component SvgIcon inherits Image {
@@ -114,6 +116,7 @@ export component SvgIcon inherits Image {
         if icon == Icon.mod-sources { return @image-url("../icons/ui/mod-sources.svg"); }
         if icon == Icon.mods { return @image-url("../icons/ui/mods.svg"); }
         if icon == Icon.more { return @image-url("../icons/ui/more.svg"); }
+        if icon == Icon.os { return @image-url("../icons/ui/os.svg"); }
         if icon == Icon.play { return @image-url("../icons/ui/play.svg"); }
         if icon == Icon.play-exe { return @image-url("../icons/ui/play-exe.svg"); }
         if icon == Icon.plus { return @image-url("../icons/ui/plus.svg"); }
@@ -149,6 +152,7 @@ export component SvgIcon inherits Image {
         if icon == Icon.light-mode { return @image-url("../icons/ui/light-mode.svg"); }
         if icon == Icon.dark-mode { return @image-url("../icons/ui/dark-mode.svg"); }
         if icon == Icon.sort { return @image-url("../icons/ui/sort.svg"); }
+        if icon == Icon.tag { return @image-url("../icons/ui/tag.svg"); }
         return @image-url("");
     }
 }

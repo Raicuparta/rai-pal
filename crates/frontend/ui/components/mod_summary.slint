@@ -1,34 +1,7 @@
 import { Theme } from "../theme.slint";
 import { ModStatus } from "../app_types.slint";
+import { DetailData, DetailList } from "detail_list.slint";
 import { Icon, SvgIcon } from "svg_icon.slint";
-
-component MetaItem inherits HorizontalLayout {
-    in property <Icon> icon: Icon.none;
-    in property <string> text;
-    in property <string> tooltip: "";
-    in property <brush> color: Theme.foreground;
-
-    spacing: Theme.space-2xs;
-    horizontal-stretch: 0;
-    cross-axis-alignment: center;
-
-    SvgIcon {
-        icon: root.icon;
-        size: Theme.font-xs;
-        color: root.color;
-    }
-
-    Text {
-        text: root.text;
-        font-size: Theme.font-xs;
-        color: root.color;
-        overflow: elide;
-
-        if root.tooltip != "": Tooltip {
-            text: @markdown("\{root.tooltip}");
-        }
-    }
-}
 
 export component ModSummaryView inherits HorizontalLayout {
     in property <string> title;
@@ -44,6 +17,34 @@ export component ModSummaryView inherits HorizontalLayout {
     property <bool> has-details: deprecated || version-text != "" || release-date != "" || author != "" || engine-text != "";
 
     private property <string> deprecated-tooltip: @tr("modsPage" => "This mod is deprecated. You should uninstall it and install a newer alternative.");
+
+    private property <[DetailData]> details: [
+        {
+            icon: Icon.warning,
+            text: root.deprecated ? @tr("modsPage" => "Deprecated") : "",
+            tooltip: root.deprecated-tooltip,
+            color: Theme.deprecated-foreground,
+        },
+        {
+            text: root.version-text,
+            color: Theme.dimmed-foreground,
+        },
+        {
+            icon: Icon.calendar,
+            text: root.release-date,
+            color: Theme.dimmed-foreground,
+        },
+        {
+            icon: Icon.user,
+            text: root.author,
+            color: Theme.dimmed-foreground,
+        },
+        {
+            icon: Icon.engine,
+            text: root.engine-text,
+            color: Theme.dimmed-foreground,
+        },
+    ];
 
     spacing: Theme.space-sm;
     cross-axis-alignment: center;
@@ -73,45 +74,9 @@ export component ModSummaryView inherits HorizontalLayout {
             overflow: elide;
         }
 
-        if root.has-details: FlexboxLayout {
+        if root.has-details: DetailList {
             height: self.preferred-height;
-            spacing-horizontal: Theme.space-md;
-            spacing-vertical: Theme.space-2xs;
-            cross-axis-alignment: center;
-
-            if root.deprecated: MetaItem {
-                icon: Icon.warning;
-                text: @tr("modsPage" => "Deprecated");
-                tooltip: root.deprecated-tooltip;
-                color: Theme.deprecated-foreground;
-            }
-
-            if root.version-text != "": Text {
-                text: root.version-text;
-                font-size: Theme.font-xs;
-                color: Theme.foreground;
-                opacity: 0.4;
-                horizontal-stretch: 0;
-                overflow: elide;
-            }
-
-            if root.release-date != "": MetaItem {
-                icon: Icon.calendar;
-                text: root.release-date;
-                opacity: 0.4;
-            }
-
-            if root.author != "": MetaItem {
-                icon: Icon.user;
-                text: root.author;
-                opacity: 0.4;
-            }
-
-            if root.engine-text != "": MetaItem {
-                icon: Icon.engine;
-                text: root.engine-text;
-                opacity: 0.4;
-            }
+            details: root.details;
         }
 
         if root.description != "": Text {

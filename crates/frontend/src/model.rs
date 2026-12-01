@@ -170,27 +170,21 @@ pub fn reset_row(row: &mut GameRowData) {
 	row.has_thumbnail = false;
 	row.installed = false;
 	row.tags = slint::ModelRc::default();
-	row.mod_tags = slint::ModelRc::default();
 	row.loaded = false;
 	row.engine = EngineId::None;
 	row.engine_name = "".into();
 	row.engine_version = "".into();
-	row.engine_details = "".into();
-	row.release_day = "".into();
-	row.release_month = "".into();
-	row.release_year = "".into();
+	row.platform = "".into();
+	row.release_date = "".into();
 }
 
 pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[String]) {
-	let tags = game
+	let mut tags = game
 		.tags
 		.iter()
-		.map(|tag| tag.to_string().to_uppercase())
+		.map(ToString::to_string)
 		.collect::<Vec<_>>();
-	let mod_tags = mod_tags
-		.iter()
-		.map(|tag| tag.to_uppercase())
-		.collect::<Vec<_>>();
+	tags.extend(mod_tags.iter().cloned());
 
 	let release_date = ReleaseDate::parse(game.release_date_rfc3339.as_deref());
 
@@ -198,7 +192,6 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[String]
 	row.thumbnail_url = game.thumbnail_url.clone().unwrap_or_default().into();
 	row.installed = game.exe_path.is_some();
 	row.tags = tag_model(tags);
-	row.mod_tags = tag_model(mod_tags);
 	row.engine = game.engine_brand.into();
 	row.engine_name = game
 		.engine_brand
@@ -209,15 +202,19 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[String]
 		.clone()
 		.unwrap_or_default()
 		.into();
-	row.engine_details = get_engine_details(game).into();
-	row.release_day = release_date.day.into();
-	row.release_month = release_date.month.into();
-	row.release_year = release_date.year.into();
+	row.platform = get_platform(game).into();
+	row.release_date = [release_date.day, release_date.month, release_date.year]
+		.into_iter()
+		.filter(|part| !part.is_empty())
+		.collect::<Vec<_>>()
+		.join(" ")
+		.into();
 	row.loaded = true;
 }
 
 fn tag_model(mut tags: Vec<String>) -> slint::ModelRc<slint::SharedString> {
 	tags.sort();
+	tags.dedup();
 
 	Rc::new(slint::VecModel::from(
 		tags.into_iter()
@@ -240,26 +237,19 @@ pub fn load_mod_tags(database: &Db, game: &Game) -> Vec<String> {
 		})
 }
 
-fn get_engine_details(game: &Game) -> String {
-	let mut details = Vec::new();
+fn get_platform(game: &Game) -> String {
+	let os = game.executable_os.map(|os| match os {
+		OperatingSystem::Windows => "windows",
+		OperatingSystem::Linux => "linux",
+	});
 
-	if let Some(os) = game.executable_os {
-		details.push(
-			match os {
-				OperatingSystem::Windows => "win",
-				OperatingSystem::Linux => "linux",
-			}
-			.to_string(),
-		);
-	}
-
-	if let Some(unity_backend) = game.unity_backend {
-		details.push(unity_backend.to_string());
-	}
-
-	if let Some(architecture) = game.architecture {
-		details.push(architecture.to_string());
-	}
-
-	details.join(" ").to_lowercase()
+	[
+		os.map(str::to_string),
+		game.architecture
+			.map(|architecture| architecture.to_string()),
+	]
+	.into_iter()
+	.flatten()
+	.collect::<Vec<_>>()
+	.join(" ")
 }
