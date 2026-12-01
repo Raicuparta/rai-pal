@@ -95,7 +95,7 @@ fn load_tags(database: &Db, filterable_only: bool) -> BTreeMap<String, String> {
 		.flatten()
 		.filter_map(|tag_id| {
 			let tag = tag_definitions.get(tag_id)?;
-			if filterable_only && tag.filterable != Some(true) {
+			if filterable_only && !tag.is_filterable() {
 				return None;
 			}
 			Some((tag_id.clone(), tag.title.clone()))

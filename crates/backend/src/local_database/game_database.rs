@@ -353,7 +353,7 @@ fn try_refresh_game_mod_tags(
 
 	let filterable_tags = tags
 		.iter()
-		.filter(|(_, tag)| tag.filterable == Some(true))
+		.filter(|(_, tag)| tag.is_filterable())
 		.map(|(tag_id, _)| tag_id.clone())
 		.collect::<Vec<_>>();
 
@@ -688,7 +688,7 @@ impl GameDatabase for Db {
 			let filterable_mod_tags: Vec<String> = self
 				.get_mod_tags()?
 				.into_iter()
-				.filter(|(_, tag)| tag.filterable == Some(true))
+				.filter(|(_, tag)| tag.is_filterable())
 				.map(|(tag_id, _)| tag_id)
 				.collect();
 
