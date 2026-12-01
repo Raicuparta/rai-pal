@@ -251,11 +251,16 @@ fn build_mod_tag_inclusion_filter(
 
 fn build_game_mod_tags_cte(
 	filterable_tags: &[String],
+	dynamic_tags: &[String],
 	params: &mut Vec<Box<dyn rusqlite::types::ToSql>>,
 	game_filter: Option<(&GameProviderId, &str)>,
 ) -> String {
 	let tags_json = serde_json::to_string(filterable_tags).unwrap_or_else(|_| "[]".to_string());
 	params.push(Box::new(tags_json));
+
+	let dynamic_tags_json =
+		serde_json::to_string(dynamic_tags).unwrap_or_else(|_| "[]".to_string());
+	params.push(Box::new(dynamic_tags_json));
 
 	let current_os = OperatingSystem::get_current().to_string();
 
@@ -279,6 +284,9 @@ fn build_game_mod_tags_cte(
 	format!(
 		r"
 		WITH filterable_tags AS MATERIALIZED (
+			SELECT value AS tag_id FROM json_each(?)
+		),
+		dynamic_tags AS MATERIALIZED (
 			SELECT value AS tag_id FROM json_each(?)
 		),
 		computed_game_mod_tags AS MATERIALIZED (
@@ -309,6 +317,29 @@ fn build_game_mod_tags_cte(
 			WHERE COALESCE(json_extract(m.install, '$.dependencyOnly'), 0) = 0
 				AND {compatibility_filter}
 				{game_filter_sql}
+		),
+		resolved_game_mod_tags AS MATERIALIZED (
+			SELECT
+				computed_game_mod_tags.provider_id,
+				computed_game_mod_tags.game_id,
+				computed_game_mod_tags.tag,
+				CASE
+					WHEN dynamic_tags.tag_id IS NULL THEN NULL
+					ELSE MAX(dynamic_tag_value.value)
+				END AS value
+			FROM computed_game_mod_tags
+			LEFT JOIN dynamic_tags ON dynamic_tags.tag_id = computed_game_mod_tags.tag
+			LEFT JOIN main.mod_tag_values dynamic_tag_value
+				ON dynamic_tag_value.tag = computed_game_mod_tags.tag
+				AND EXISTS (
+					SELECT 1
+					FROM main.game_external_ids game_external_id
+					WHERE game_external_id.provider_id = computed_game_mod_tags.provider_id
+						AND game_external_id.game_id = computed_game_mod_tags.game_id
+						AND game_external_id.external_id_provider = dynamic_tag_value.external_id_provider
+						AND game_external_id.external_id = dynamic_tag_value.external_id
+				)
+			GROUP BY computed_game_mod_tags.provider_id, computed_game_mod_tags.game_id, computed_game_mod_tags.tag
 		)
 		"
 	)
@@ -318,15 +349,22 @@ fn try_refresh_game_mod_tags(
 	connection_mutex: &Db,
 	game_filter: Option<(&GameProviderId, &str)>,
 ) -> Result {
-	let filterable_tags = connection_mutex
-		.get_mod_tags()?
-		.into_iter()
+	let tags = connection_mutex.get_mod_tags()?;
+
+	let filterable_tags = tags
+		.iter()
 		.filter(|(_, tag)| tag.filterable == Some(true))
-		.map(|(tag_id, _)| tag_id)
+		.map(|(tag_id, _)| tag_id.clone())
+		.collect::<Vec<_>>();
+
+	let dynamic_tags = tags
+		.iter()
+		.filter(|(_, tag)| tag.dynamic.is_some())
+		.map(|(tag_id, _)| tag_id.clone())
 		.collect::<Vec<_>>();
 
 	let mut params = Vec::<Box<dyn rusqlite::types::ToSql>>::new();
-	let cte = build_game_mod_tags_cte(&filterable_tags, &mut params, game_filter);
+	let cte = build_game_mod_tags_cte(&filterable_tags, &dynamic_tags, &mut params, game_filter);
 
 	let mut connection = connection_mutex.write_db()?;
 	let transaction = connection.transaction()?;
@@ -340,7 +378,7 @@ fn try_refresh_game_mod_tags(
 	}
 
 	let sql = format!(
-		"{cte} INSERT INTO main.game_mod_tags (provider_id, game_id, tag) SELECT provider_id, game_id, tag FROM computed_game_mod_tags"
+		"{cte} INSERT INTO main.game_mod_tags (provider_id, game_id, tag, value) SELECT provider_id, game_id, tag, value FROM resolved_game_mod_tags WHERE value IS NOT NULL OR tag NOT IN (SELECT tag_id FROM dynamic_tags)"
 	);
 
 	let param_refs: Vec<&dyn rusqlite::types::ToSql> =
@@ -489,22 +527,25 @@ impl GameDatabase for Db {
 		let rows = self
 			.read_db()?
 			.prepare_cached(
-				"SELECT mod_tags.data
+				"SELECT mod_tags.data, game_mod_tags.value
 				FROM main.game_mod_tags game_mod_tags
 				INNER JOIN main.mod_tags mod_tags ON mod_tags.id = game_mod_tags.tag
 				WHERE game_mod_tags.provider_id = ? AND game_mod_tags.game_id = ?
 				ORDER BY game_mod_tags.tag",
 			)?
 			.query_map(rusqlite::params![provider_id, game_id], |row| {
-				row.get::<_, String>(0)
+				Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
 			})?
-			.collect::<rusqlite::Result<Vec<String>>>()?;
+			.collect::<rusqlite::Result<Vec<(String, Option<String>)>>>()?;
 
 		let mut tags = Vec::new();
 
-		for data in rows {
+		for (data, value) in rows {
 			match serde_json::from_str::<ModTag>(&data) {
-				Ok(tag) => tags.push(tag.title),
+				Ok(tag) => tags.push(match value {
+					Some(value) => format!("{}: {value}", tag.title),
+					None => tag.title,
+				}),
 				Err(err) => log::warn!(
 					"Failed to parse mod tag for game ({provider_id}/{game_id}) from local database: {err}"
 				),
@@ -1142,6 +1183,7 @@ fn create_tables(connection: &rusqlite::Connection) -> Result {
 			provider_id TEXT NOT NULL,
 			game_id TEXT NOT NULL,
 			tag TEXT NOT NULL,
+			value TEXT,
 			PRIMARY KEY (provider_id, game_id, tag)
 		) WITHOUT ROWID;
 

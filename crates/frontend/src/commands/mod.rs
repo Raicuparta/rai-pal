@@ -19,6 +19,7 @@ use self::{confirmation::PendingState, updater::Updater};
 pub mod actions;
 pub mod confirmation;
 pub mod debug;
+pub mod dynamic_tags;
 pub mod filters;
 pub mod local_files;
 pub mod mod_sources;
@@ -121,6 +122,8 @@ impl CommandHandler {
 		});
 
 		CURRENT.with(|current| *current.borrow_mut() = Some(Rc::downgrade(&handler)));
+
+		dynamic_tags::start(Arc::clone(&handler.database));
 
 		handler
 	}

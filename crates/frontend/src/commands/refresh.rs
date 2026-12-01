@@ -12,6 +12,7 @@ use rai_pal_backend::{
 		mod_database::ModDatabase,
 	},
 	mod_sources::refresh,
+	mods::dynamic_tags::refresh_dynamic_tags,
 	remote_game,
 	result::LogErrExt,
 };
@@ -126,6 +127,10 @@ impl CommandHandler {
 					}
 				}
 				Err(err) => log::error!("Failed to get remote game database path: {err}"),
+			}
+
+			if let Err(err) = runtime::block_on(refresh_dynamic_tags(&database)) {
+				log::error!("Failed to refresh dynamic tag values: {err}");
 			}
 
 			if let Err(err) = database.refresh_game_mod_tags() {
