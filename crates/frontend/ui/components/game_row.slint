@@ -8,6 +8,22 @@ import { EngineIcon } from "engine_icon.slint";
 import { ActivationScope } from "activation_scope.slint";
 import { FocusRing } from "focus_ring.slint";
 
+component TagPill inherits Rectangle {
+    in property <string> text;
+
+    width: label.preferred-width + Theme.space-sm;
+    height: label.preferred-height + Theme.space-xs;
+    background: Theme.tag-background;
+    border-radius: Theme.radius-sm;
+
+    label := Text {
+        text: root.text;
+        font-size: Theme.font-2xs;
+        font-weight: Theme.weight-light;
+        horizontal-alignment: center;
+    }
+}
+
 export component GameRow inherits VerticalLayout {
     in property <GameRowData> game-row;
     in property <int> row-index;
@@ -90,18 +106,12 @@ export component GameRow inherits VerticalLayout {
                     wrap: word-wrap;
                 }
 
-                for tag in game-row.tags: Rectangle {
-                    width: tag-text.preferred-width + Theme.space-sm;
-                    height: tag-text.preferred-height + Theme.space-xs;
-                    background: Theme.tag-background;
-                    border-radius: Theme.radius-sm;
+                for tag in game-row.tags: TagPill {
+                    text: tag;
+                }
 
-                    tag-text := Text {
-                        text: tag;
-                        font-size: Theme.font-2xs;
-                        font-weight: Theme.weight-light;
-                        horizontal-alignment: center;
-                    }
+                for tag in game-row.mod-tags: TagPill {
+                    text: tag;
                 }
             }
 

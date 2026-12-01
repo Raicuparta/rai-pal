@@ -21,6 +21,7 @@ use crate::{
 		mod_database::{self, ModDatabase},
 		rusqlite_extensions::{JsonData, RowExt},
 	},
+	mods::mod_tag::ModTag,
 	operating_system::OperatingSystem,
 	path_extensions::{AsValidStr, PathExt},
 	remote_game,
@@ -34,6 +35,8 @@ pub trait GameDatabase {
 	fn refresh_game_mod_tags_for_game(&self, provider_id: &GameProviderId, game_id: &str)
 	-> Result;
 	fn get_game(&self, provider_id: &GameProviderId, game_id: &str) -> Result<Game>;
+	fn get_game_mod_tags(&self, provider_id: &GameProviderId, game_id: &str)
+	-> Result<Vec<String>>;
 	fn get_game_ids(&self, query: Option<GamesQuery>) -> Result<GameIdsResponse>;
 	fn get_providers_with_games(&self) -> Result<HashSet<GameProviderId>>;
 }
@@ -476,6 +479,39 @@ impl GameDatabase for Db {
 		}
 
 		Ok(game)
+	}
+
+	fn get_game_mod_tags(
+		&self,
+		provider_id: &GameProviderId,
+		game_id: &str,
+	) -> Result<Vec<String>> {
+		let rows = self
+			.read_db()?
+			.prepare_cached(
+				"SELECT mod_tags.data
+				FROM main.game_mod_tags game_mod_tags
+				INNER JOIN main.mod_tags mod_tags ON mod_tags.id = game_mod_tags.tag
+				WHERE game_mod_tags.provider_id = ? AND game_mod_tags.game_id = ?
+				ORDER BY game_mod_tags.tag",
+			)?
+			.query_map(rusqlite::params![provider_id, game_id], |row| {
+				row.get::<_, String>(0)
+			})?
+			.collect::<rusqlite::Result<Vec<String>>>()?;
+
+		let mut tags = Vec::new();
+
+		for data in rows {
+			match serde_json::from_str::<ModTag>(&data) {
+				Ok(tag) => tags.push(tag.title),
+				Err(err) => log::warn!(
+					"Failed to parse mod tag for game ({provider_id}/{game_id}) from local database: {err}"
+				),
+			}
+		}
+
+		Ok(tags)
 	}
 
 	fn get_game_ids(&self, query: Option<GamesQuery>) -> Result<GameIdsResponse> {

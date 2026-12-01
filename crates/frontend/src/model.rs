@@ -1,8 +1,14 @@
 use std::{collections::HashMap, rc::Rc};
 
 use rai_pal_backend::{
-	game::Game, game_providers::game_provider::GameProviderId,
-	local_database::game_database::GameId, operating_system::OperatingSystem, result::LogErrExt,
+	game::Game,
+	game_providers::game_provider::GameProviderId,
+	local_database::{
+		app_database::Db,
+		game_database::{GameDatabase, GameId},
+	},
+	operating_system::OperatingSystem,
+	result::LogErrExt,
 };
 
 use slint::Model as _;
@@ -164,6 +170,7 @@ pub fn reset_row(row: &mut GameRowData) {
 	row.has_thumbnail = false;
 	row.installed = false;
 	row.tags = slint::ModelRc::default();
+	row.mod_tags = slint::ModelRc::default();
 	row.loaded = false;
 	row.engine = EngineId::None;
 	row.engine_name = "".into();
@@ -174,25 +181,24 @@ pub fn reset_row(row: &mut GameRowData) {
 	row.release_year = "".into();
 }
 
-pub fn apply_game_to_row(row: &mut GameRowData, game: &Game) {
-	let mut tags = game
+pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[String]) {
+	let tags = game
 		.tags
 		.iter()
 		.map(|tag| tag.to_string().to_uppercase())
 		.collect::<Vec<_>>();
-	tags.sort();
+	let mod_tags = mod_tags
+		.iter()
+		.map(|tag| tag.to_uppercase())
+		.collect::<Vec<_>>();
 
 	let release_date = ReleaseDate::parse(game.release_date_rfc3339.as_deref());
 
 	row.title = game.full_title().into();
 	row.thumbnail_url = game.thumbnail_url.clone().unwrap_or_default().into();
 	row.installed = game.exe_path.is_some();
-	row.tags = Rc::new(slint::VecModel::from(
-		tags.into_iter()
-			.map(slint::SharedString::from)
-			.collect::<Vec<_>>(),
-	))
-	.into();
+	row.tags = tag_model(tags);
+	row.mod_tags = tag_model(mod_tags);
 	row.engine = game.engine_brand.into();
 	row.engine_name = game
 		.engine_brand
@@ -208,6 +214,30 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game) {
 	row.release_month = release_date.month.into();
 	row.release_year = release_date.year.into();
 	row.loaded = true;
+}
+
+fn tag_model(mut tags: Vec<String>) -> slint::ModelRc<slint::SharedString> {
+	tags.sort();
+
+	Rc::new(slint::VecModel::from(
+		tags.into_iter()
+			.map(slint::SharedString::from)
+			.collect::<Vec<_>>(),
+	))
+	.into()
+}
+
+pub fn load_mod_tags(database: &Db, game: &Game) -> Vec<String> {
+	database
+		.get_game_mod_tags(&game.provider_id, &game.game_id)
+		.unwrap_or_else(|err| {
+			log::error!(
+				"Failed to load mod tags for game {}:{}: {err}",
+				game.provider_id,
+				game.game_id
+			);
+			Vec::new()
+		})
 }
 
 fn get_engine_details(game: &Game) -> String {

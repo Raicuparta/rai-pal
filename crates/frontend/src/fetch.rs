@@ -16,7 +16,7 @@ use slint::Model;
 
 use crate::{
 	MainWindow, image_cache,
-	model::{apply_cached_thumbnail, apply_game_to_row},
+	model::{self, apply_cached_thumbnail, apply_game_to_row},
 	runtime,
 	scheduler::{FetchRequest, FetchScheduler, ThumbnailJob, ThumbnailOutcome},
 };
@@ -48,6 +48,7 @@ struct FetchResult {
 	index: usize,
 	generation: u64,
 	game: Result<Game, String>,
+	mod_tags: Vec<String>,
 }
 
 struct DecodeJob {
@@ -233,6 +234,7 @@ fn fetch_game(database: &Db, request: &FetchRequest) -> FetchResult {
 		Ok(game) => FetchResult {
 			index: request.index,
 			generation: request.generation,
+			mod_tags: model::load_mod_tags(database, &game),
 			game: Ok(game),
 		},
 		Err(err) => {
@@ -244,6 +246,7 @@ fn fetch_game(database: &Db, request: &FetchRequest) -> FetchResult {
 			FetchResult {
 				index: request.index,
 				generation: request.generation,
+				mod_tags: Vec::new(),
 				game: Err(format!("{}: {}", request.provider_id, request.game_id)),
 			}
 		}
@@ -285,7 +288,7 @@ fn spawn_worker(
 				match result.game {
 					Ok(game) => {
 						let thumbnail_url = game.thumbnail_url.clone();
-						apply_game_to_row(&mut row, &game);
+						apply_game_to_row(&mut row, &game, &result.mod_tags);
 						let thumbnail_cached = apply_cached_thumbnail(&mut row);
 						rows.set_row_data(result.index, row);
 						ui_scheduler.mark_loaded(result.index);
