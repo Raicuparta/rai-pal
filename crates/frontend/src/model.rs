@@ -197,11 +197,15 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[String]
 		.engine_brand
 		.map_or_default(|brand| brand.to_string())
 		.into();
-	row.engine_version = game
-		.engine_version_display
-		.clone()
-		.unwrap_or_default()
-		.into();
+	row.engine_version = [
+		game.engine_version_display.clone(),
+		game.unity_backend.map(|backend| backend.to_string()),
+	]
+	.into_iter()
+	.flatten()
+	.collect::<Vec<_>>()
+	.join(" ")
+	.into();
 	row.platform = get_platform(game).into();
 	row.release_date = [release_date.day, release_date.month, release_date.year]
 		.into_iter()
