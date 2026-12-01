@@ -231,6 +231,7 @@ export struct GameModData {
     version-text: string,
     release-date: string,
     author: string,
+    engine: EngineId,
     engine-text: string,
     status: ModStatus,
     deprecated: bool,
@@ -249,9 +250,7 @@ export struct GameRowData {
     tags: [string],
     loaded: bool,
     engine: EngineId,
-    engine-name: string,
-    engine-version: string,
-    platform: string,
+    engine-text: string,
     release-date: string,
 }
 
@@ -261,6 +260,7 @@ export struct ModsTabModData {
     version-text: string,
     release-date: string,
     author: string,
+    engine: EngineId,
     engine-text: string,
     deprecated: bool,
     actions: [ModActionData],

@@ -17,17 +17,13 @@ use rai_pal_backend::{
 };
 
 use crate::{
-	ActionKind, FilterGroupId, MessageContext, ModActionKind, ModsTabModData,
+	ActionKind, FilterGroupId, MessageContext, ModActionKind, ModsTabModData, engine_display,
 	filters::{build_mods_groups, load_all_mod_tags},
 	mod_actions::{ActionGroup, ModActionList},
-	model, notifications,
+	model, notifications, release_date,
 };
 
-use super::{
-	CommandHandler,
-	mods::{download_version, engine_text, release_date_display},
-	on_command,
-};
+use super::{CommandHandler, mods::download_version, on_command};
 
 static MODS_SEARCH_GENERATION: AtomicU64 = AtomicU64::new(0);
 
@@ -195,8 +191,8 @@ impl CommandHandler {
 
 fn mod_data(game_mod: Mod, games: &[ModGame]) -> ModsTabModData {
 	let version_text = download_version(&game_mod);
-	let release_date = release_date_display(&game_mod);
-	let engine_text = engine_text(&game_mod);
+	let release_date = release_date::mod_release_date(&game_mod);
+	let engine_text = engine_display::mod_engine_text(&game_mod);
 	let can_run = game_mod.run_standalone.is_some();
 	let can_install = can_run && game_mod.install.is_some();
 	let mut actions = ModActionList::new(&game_mod.id);
@@ -237,6 +233,7 @@ fn mod_data(game_mod: Mod, games: &[ModGame]) -> ModsTabModData {
 		version_text: version_text.into(),
 		release_date: release_date.into(),
 		author: game_mod.author.into(),
+		engine: game_mod.engine.into(),
 		engine_text: engine_text.into(),
 		deprecated: game_mod.deprecated == Some(true),
 		actions: Rc::new(slint::VecModel::from(actions.finish())).into(),

@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
-import { ModStatus } from "../app_types.slint";
+import { ModStatus, EngineId } from "../app_types.slint";
 import { DetailData, DetailList } from "detail_list.slint";
+import { EngineIcons } from "engine_icon.slint";
 import { Icon, SvgIcon } from "svg_icon.slint";
 
 export component ModSummaryView inherits HorizontalLayout {
@@ -9,6 +10,7 @@ export component ModSummaryView inherits HorizontalLayout {
     in property <string> version-text;
     in property <string> release-date;
     in property <string> author;
+    in property <EngineId> engine: EngineId.none;
     in property <string> engine-text;
     in property <bool> deprecated: false;
     in property <bool> show-status: false;
@@ -40,7 +42,7 @@ export component ModSummaryView inherits HorizontalLayout {
             color: Theme.dimmed-foreground,
         },
         {
-            icon: Icon.engine,
+            icon: EngineIcons.icon(root.engine),
             text: root.engine-text,
             color: Theme.dimmed-foreground,
         },

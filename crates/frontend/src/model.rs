@@ -7,89 +7,11 @@ use rai_pal_backend::{
 		app_database::Db,
 		game_database::{GameDatabase, GameId},
 	},
-	operating_system::OperatingSystem,
-	result::LogErrExt,
 };
 
 use slint::Model as _;
 
-use crate::{EngineId, GameRowData, image_cache};
-
-#[derive(Clone, Debug, Default)]
-pub struct ReleaseDate {
-	pub day: String,
-	pub month: String,
-	pub year: String,
-}
-
-impl ReleaseDate {
-	pub fn parse(date: Option<&str>) -> Self {
-		let Some(date) = date else {
-			return Self::default();
-		};
-
-		let date = date.get(0..10).unwrap_or(date);
-		let mut parts = date.split('-');
-		let year = parts.next().unwrap_or_default();
-		let month = parts.next().map_or(0, |month| {
-			month
-				.parse::<u32>()
-				.ok_or_log(&format!("Failed to parse release month {month}"))
-				.unwrap_or_default()
-		});
-		let day = parts.next().unwrap_or_default();
-
-		Self {
-			day: day.to_string(),
-			month: month_name(month).to_string(),
-			year: year.to_string(),
-		}
-	}
-
-	pub fn display_short(&self) -> String {
-		if self.year.is_empty() {
-			return String::new();
-		}
-
-		let mut parts = Vec::new();
-
-		if !self.month.is_empty() {
-			parts.push(self.month.clone());
-		}
-
-		if !self.day.is_empty() {
-			parts.push(self.day.clone());
-		}
-
-		if parts.is_empty() {
-			return self.year.clone();
-		}
-
-		format!("{}, {}", parts.join(" "), self.year)
-	}
-}
-
-const MONTHS: [&str; 12] = [
-	"January",
-	"February",
-	"March",
-	"April",
-	"May",
-	"June",
-	"July",
-	"August",
-	"September",
-	"October",
-	"November",
-	"December",
-];
-
-fn month_name(month: u32) -> &'static str {
-	match usize::try_from(month) {
-		Ok(month) if (1..=MONTHS.len()).contains(&month) => MONTHS[month - 1],
-		_ => "",
-	}
-}
+use crate::{EngineId, GameRowData, engine_display, image_cache, release_date};
 
 pub fn make_row(game_id: &GameId) -> GameRowData {
 	let mut row = GameRowData {
@@ -172,9 +94,7 @@ pub fn reset_row(row: &mut GameRowData) {
 	row.tags = slint::ModelRc::default();
 	row.loaded = false;
 	row.engine = EngineId::None;
-	row.engine_name = "".into();
-	row.engine_version = "".into();
-	row.platform = "".into();
+	row.engine_text = "".into();
 	row.release_date = "".into();
 }
 
@@ -186,33 +106,15 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[String]
 		.collect::<Vec<_>>();
 	tags.extend(mod_tags.iter().cloned());
 
-	let release_date = ReleaseDate::parse(game.release_date_rfc3339.as_deref());
+	let release_date = release_date::display(game.release_date_rfc3339.as_deref());
 
 	row.title = game.full_title().into();
 	row.thumbnail_url = game.thumbnail_url.clone().unwrap_or_default().into();
 	row.installed = game.exe_path.is_some();
 	row.tags = tag_model(tags);
 	row.engine = game.engine_brand.into();
-	row.engine_name = game
-		.engine_brand
-		.map_or_default(|brand| brand.to_string())
-		.into();
-	row.engine_version = [
-		game.engine_version_display.clone(),
-		game.unity_backend.map(|backend| backend.to_string()),
-	]
-	.into_iter()
-	.flatten()
-	.collect::<Vec<_>>()
-	.join(" ")
-	.into();
-	row.platform = get_platform(game).into();
-	row.release_date = [release_date.day, release_date.month, release_date.year]
-		.into_iter()
-		.filter(|part| !part.is_empty())
-		.collect::<Vec<_>>()
-		.join(" ")
-		.into();
+	row.engine_text = engine_display::game_engine_text(game).into();
+	row.release_date = release_date.into();
 	row.loaded = true;
 }
 
@@ -239,21 +141,4 @@ pub fn load_mod_tags(database: &Db, game: &Game) -> Vec<String> {
 			);
 			Vec::new()
 		})
-}
-
-fn get_platform(game: &Game) -> String {
-	let os = game.executable_os.map(|os| match os {
-		OperatingSystem::Windows => "windows",
-		OperatingSystem::Linux => "linux",
-	});
-
-	[
-		os.map(str::to_string),
-		game.architecture
-			.map(|architecture| architecture.to_string()),
-	]
-	.into_iter()
-	.flatten()
-	.collect::<Vec<_>>()
-	.join(" ")
 }

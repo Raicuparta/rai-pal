@@ -16,20 +16,15 @@ export component GameRow inherits VerticalLayout {
 
     callback selected(index: int);
 
-    private property <bool> has-details: root.game-row.engine-name != "" || root.game-row.engine-version != "" || root.game-row.platform != "" || root.game-row.release-date != "" || root.game-row.tags.length > 0;
+    private property <bool> has-details: root.game-row.engine-text != "" || root.game-row.release-date != "" || root.game-row.tags.length > 0;
 
     private property <[DetailData]> details: [
         {
             icon: EngineIcons.icon(root.game-row.engine),
-            text: root.engine-text(),
+            text: root.game-row.engine-text,
             color: Theme.foreground,
             color-icon: true,
             icon-color: Branding.engine-foreground(root.game-row.engine),
-        },
-        {
-            icon: Icon.os,
-            text: root.game-row.platform,
-            color: Theme.foreground,
         },
         {
             icon: Icon.calendar,
@@ -37,16 +32,6 @@ export component GameRow inherits VerticalLayout {
             color: Theme.foreground,
         },
     ];
-
-    pure function engine-text() -> string {
-        if root.game-row.engine-name == "" {
-            return root.game-row.engine-version;
-        }
-        if root.game-row.engine-version == "" {
-            return root.game-row.engine-name;
-        }
-        return root.game-row.engine-name + " " + root.game-row.engine-version;
-    }
 
     alignment: start;
     forward-focus: focus-scope;

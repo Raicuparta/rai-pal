@@ -11,7 +11,6 @@ use std::{
 use rai_pal_backend::{
 	analytics::Event,
 	game::Game,
-	game_engines::game_engine::{EngineVersionNumbers, EngineVersionRange},
 	game_providers::game_provider::GameProviderId,
 	local_database::{
 		app_database::Db,
@@ -26,11 +25,12 @@ use rai_pal_backend::{
 use slint::ComponentHandle;
 
 use crate::{
-	ActionKind, AppTab, GameModData, MainWindow, MessageContext, ModActionData, ModActionKind,
-	ModStatus, ProviderId, action_state, analytics,
+	ActionKind, AppTab, EngineId, GameModData, MainWindow, MessageContext, ModActionData,
+	ModActionKind, ModStatus, ProviderId, action_state, analytics,
 	downloads::Tracker,
+	engine_display,
 	mod_actions::{ActionGroup, ModActionList, select_actions},
-	model, notifications, runtime,
+	model, notifications, release_date, runtime,
 	ui_models::GameDetailsModels,
 };
 
@@ -511,8 +511,8 @@ fn row_data(entry: GameMod, game: &Game) -> GameModData {
 		.is_some_and(|install| install.dependency_only);
 	let installable = !dependency_only || info.has_installed_dependants;
 	let version_text = version_text(&info, &manifest);
-	let release_date = release_date_display(&manifest);
-	let engine_text = engine_text(&manifest);
+	let release_date = release_date::mod_release_date(&manifest);
+	let engine_text = engine_display::mod_engine_text(&manifest);
 	let mod_id = manifest.id.as_str();
 	let mut actions = ModActionList::new(mod_id);
 
@@ -649,6 +649,7 @@ fn row_data(entry: GameMod, game: &Game) -> GameModData {
 		version_text: version_text.into(),
 		release_date: release_date.into(),
 		author: manifest.author.into(),
+		engine: manifest.engine.into(),
 		engine_text: engine_text.into(),
 		status,
 		deprecated: manifest.deprecated == Some(true),
@@ -674,6 +675,7 @@ fn broken_row_data(title: String) -> GameModData {
 		version_text: "".into(),
 		release_date: "".into(),
 		author: "".into(),
+		engine: EngineId::None,
 		engine_text: "".into(),
 		status: ModStatus::Broken,
 		deprecated: false,
@@ -715,71 +717,11 @@ fn version_text(info: &ModInfo, game_mod: &Mod) -> String {
 	parts.join(" ➔ ")
 }
 
-pub fn release_date_display(game_mod: &Mod) -> String {
-	crate::model::ReleaseDate::parse(game_mod.release_date()).display_short()
-}
-
 pub fn download_version(game_mod: &Mod) -> String {
 	game_mod
 		.download
 		.as_ref()
 		.map_or_default(|download| download.id.clone())
-}
-
-pub fn engine_text(game_mod: &Mod) -> String {
-	let mut parts = Vec::new();
-
-	if let Some(engine) = game_mod.engine {
-		parts.push(engine.to_string());
-	}
-
-	if let Some(range) = &game_mod.engine_version_range
-		&& let Some(range) = version_range(range)
-	{
-		parts.push(range);
-	}
-
-	if let Some(unity_backend) = game_mod.unity_backend {
-		parts.push(unity_backend.to_string());
-	}
-
-	if let Some(game_os) = game_mod.game_os {
-		parts.push(game_os.to_string());
-	}
-
-	if let Some(architecture) = game_mod.architecture {
-		parts.push(architecture.to_string());
-	}
-
-	parts.join(" ")
-}
-
-fn version_range(range: &EngineVersionRange) -> Option<String> {
-	let versions = [range.minimum.as_ref(), range.maximum.as_ref()]
-		.into_iter()
-		.flatten()
-		.map(version_numbers)
-		.collect::<Vec<_>>();
-
-	if versions.is_empty() {
-		None
-	} else {
-		Some(versions.join(" - "))
-	}
-}
-
-fn version_numbers(version: &EngineVersionNumbers) -> String {
-	let mut parts = vec![version.major.to_string()];
-
-	if let Some(minor) = version.minor {
-		parts.push(minor.to_string());
-	}
-
-	if let Some(patch) = version.patch {
-		parts.push(patch.to_string());
-	}
-
-	parts.join(".")
 }
 
 struct ModInstall {
