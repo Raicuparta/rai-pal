@@ -308,7 +308,7 @@ impl CommandHandler {
 			MessageContext::ReinstallAllMods,
 			move || {
 				let result = runtime::block_on(uninstall_all_mods_inner(&database, &game))
-					.and_then(|mods| install_reinstalled_mods(&database, &game, mods, &downloads));
+					.and_then(|mod_ids| install_mods(&database, &game, &mod_ids, &downloads));
 
 				if result.is_ok() {
 					refresh_after_action(&window, &game);
@@ -782,23 +782,88 @@ fn version_numbers(version: &EngineVersionNumbers) -> String {
 	parts.join(".")
 }
 
-fn collect_install_mods(
+struct ModInstall {
+	game_mod: Mod,
+	/// Optional dependencies are overlays on top of the mods that depend on them,
+	/// so they're reinstalled every time those mods are installed.
+	reinstall: bool,
+}
+
+fn collect_install_plan(
 	database: &Db,
 	mod_id: &str,
 	relevant_mods: &[ModInfo],
-) -> Result<(Mod, Vec<Mod>)> {
+) -> Result<Vec<ModInstall>> {
 	let game_mod = database.get_mod(mod_id)?;
-	let mut deps_to_install = Vec::new();
+	let mut plan = Vec::new();
 
-	collect_deps_to_install(
-		mod_id,
+	collect_mod_install(
+		game_mod,
+		true,
 		database,
 		relevant_mods,
 		&mut HashSet::new(),
-		&mut deps_to_install,
+		&mut plan,
 	);
 
-	Ok((game_mod, deps_to_install))
+	Ok(plan)
+}
+
+fn collect_mod_install(
+	game_mod: Mod,
+	reinstall: bool,
+	database: &Db,
+	relevant_mods: &[ModInfo],
+	visited: &mut HashSet<String>,
+	plan: &mut Vec<ModInstall>,
+) {
+	if !visited.insert(game_mod.id.clone()) || game_mod.install.is_none() {
+		return;
+	}
+
+	for dependency in game_mod.required_dependencies.iter().flatten() {
+		collect_dependency_installs(dependency, false, database, relevant_mods, visited, plan);
+	}
+
+	let optional_dependencies = game_mod.optional_dependencies.clone();
+	plan.push(ModInstall {
+		game_mod,
+		reinstall,
+	});
+
+	for dependency in optional_dependencies.iter().flatten() {
+		collect_dependency_installs(dependency, true, database, relevant_mods, visited, plan);
+	}
+}
+
+fn collect_dependency_installs(
+	dependency: &ModDependency,
+	reinstall: bool,
+	database: &Db,
+	relevant_mods: &[ModInfo],
+	visited: &mut HashSet<String>,
+	plan: &mut Vec<ModInstall>,
+) {
+	let matching_mods = relevant_mods.iter().filter(|info| {
+		info.compatible
+			&& match dependency {
+				ModDependency::ModId { mod_id } => info.mod_id == *mod_id,
+				ModDependency::Tag { tag } => info.tags.contains(tag),
+			}
+	});
+
+	for info in matching_mods {
+		if !reinstall && info.install_state == InstallState::Installed {
+			continue;
+		}
+
+		if let Some(dep_mod) = database
+			.get_mod(&info.mod_id)
+			.ok_or_log("Failed to load dependency mod")
+		{
+			collect_mod_install(dep_mod, reinstall, database, relevant_mods, visited, plan);
+		}
+	}
 }
 
 fn install_mods(
@@ -816,24 +881,16 @@ fn install_mods(
 		.map_err(|err| err.to_string())?;
 
 	for mod_id in mod_ids {
-		let (game_mod, deps_to_install) = collect_install_mods(database, mod_id, &relevant_mods)
+		let plan = collect_install_plan(database, mod_id, &relevant_mods)
 			.map_err(|err| err.to_string())?;
-
-		let all_owned = deps_to_install
+		let plan_mods = plan
 			.iter()
-			.chain(std::iter::once(&game_mod))
-			.cloned()
+			.map(|entry| entry.game_mod.clone())
 			.collect::<Vec<_>>();
-		let steps = install_steps(&all_owned);
+		let steps = install_steps(&plan_mods);
 		downloads.pending_steps(&steps);
 
-		let result = runtime::block_on(install_mod(
-			database,
-			game,
-			game_mod,
-			deps_to_install,
-			downloads,
-		));
+		let result = runtime::block_on(install_plan(database, game, &plan, downloads));
 
 		match &result {
 			Ok(()) => downloads.finish_steps(&steps),
@@ -847,29 +904,24 @@ fn install_mods(
 	Ok(())
 }
 
-async fn install_mod(
+async fn install_plan(
 	database: &Db,
 	game: &Game,
-	game_mod: Mod,
-	deps_to_install: Vec<Mod>,
+	plan: &[ModInstall],
 	downloads: &Tracker,
 ) -> Result {
-	let mod_id = game_mod.id.clone();
+	for entry in plan {
+		let installed_mod =
+			database.get_installed_mod(&game.provider_id, &game.game_id, &entry.game_mod.id)?;
 
-	for dependency in &deps_to_install {
-		dependency
-			.install(Some(game), |status| downloads.record(&status))
-			.await?;
-	}
+		if let Some(installed_mod) = installed_mod
+			&& entry.reinstall
+		{
+			installed_mod.uninstall().await?;
+		}
 
-	if let Some(installed_mod) =
-		database.get_installed_mod(&game.provider_id, &game.game_id, &mod_id)?
-	{
-		installed_mod.uninstall().await?;
-	}
-
-	if game_mod.install.is_some() {
-		game_mod
+		entry
+			.game_mod
 			.install(Some(game), |status| downloads.record(&status))
 			.await?;
 	}
@@ -879,7 +931,7 @@ async fn install_mod(
 	Ok(())
 }
 
-async fn uninstall_all_mods_inner(database: &Db, game: &Game) -> Result<Vec<Mod>> {
+async fn uninstall_all_mods_inner(database: &Db, game: &Game) -> Result<Vec<String>> {
 	let installed_mods = database.get_installed_mods_for_game(game)?;
 
 	analytics::record_all(
@@ -892,15 +944,10 @@ async fn uninstall_all_mods_inner(database: &Db, game: &Game) -> Result<Vec<Mod>
 			}),
 	);
 
-	let mods_to_reinstall = installed_mods
+	let mod_ids = installed_mods
 		.iter()
-		.map(|installed_mod| {
-			database
-				.get_mod(&installed_mod.game_mod.id)
-				.ok_or_log("Failed to load mod for reinstall")
-				.unwrap_or_else(|| installed_mod.game_mod.clone())
-		})
-		.filter(|game_mod| game_mod.install.is_some())
+		.filter(|installed_mod| installed_mod.game_mod.install.is_some())
+		.map(|installed_mod| installed_mod.game_mod.id.clone())
 		.collect::<Vec<_>>();
 
 	for installed_mod in &installed_mods {
@@ -910,91 +957,7 @@ async fn uninstall_all_mods_inner(database: &Db, game: &Game) -> Result<Vec<Mod>
 	game.delete_mods_folder().await?;
 	database.refresh_installed_mods()?;
 
-	Ok(mods_to_reinstall)
-}
-
-fn install_reinstalled_mods(
-	database: &Db,
-	game: &Game,
-	mods: Vec<Mod>,
-	downloads: &Tracker,
-) -> std::result::Result<(), String> {
-	for game_mod in mods {
-		let steps = install_steps(std::slice::from_ref(&game_mod));
-		downloads.pending_steps(&steps);
-
-		let result =
-			runtime::block_on(game_mod.install(Some(game), |status| downloads.record(&status)))
-				.and_then(|()| {
-					database
-						.refresh_installed_mods()
-						.map_err(|err| err.to_string())
-				});
-
-		match result {
-			Ok(()) => downloads.finish_steps(&steps),
-			Err(err) => {
-				downloads.fail_steps(&steps);
-				return Err(err);
-			}
-		}
-	}
-
-	Ok(())
-}
-
-fn collect_deps_to_install(
-	mod_id: &str,
-	database: &Db,
-	relevant_mods: &[ModInfo],
-	visited: &mut HashSet<String>,
-	result: &mut Vec<Mod>,
-) {
-	if !visited.insert(mod_id.to_string()) {
-		return;
-	}
-
-	let Some(game_mod) = database
-		.get_mod(mod_id)
-		.ok_or_log("Failed to load mod dependencies")
-	else {
-		return;
-	};
-
-	for dependencies in [
-		game_mod.optional_dependencies.as_ref(),
-		game_mod.required_dependencies.as_ref(),
-	]
-	.into_iter()
-	.flatten()
-	{
-		for dependency in dependencies {
-			let matching_mods = match dependency {
-				ModDependency::ModId { mod_id: dep_id } => relevant_mods
-					.iter()
-					.filter(|info| info.compatible && info.mod_id == *dep_id)
-					.collect::<Vec<_>>(),
-				ModDependency::Tag { tag: dep_tag } => relevant_mods
-					.iter()
-					.filter(|info| info.compatible && info.tags.contains(dep_tag))
-					.collect::<Vec<_>>(),
-			};
-
-			for info in matching_mods {
-				let outdated = info.install_state != InstallState::Installed;
-
-				if outdated
-					&& let Some(dep_mod) = database
-						.get_mod(&info.mod_id)
-						.ok_or_log("Failed to load dependency mod")
-					&& dep_mod.install.is_some()
-				{
-					collect_deps_to_install(&info.mod_id, database, relevant_mods, visited, result);
-					result.push(dep_mod);
-				}
-			}
-		}
-	}
+	Ok(mod_ids)
 }
 
 fn refresh_after_action(window: &slint::Weak<MainWindow>, game: &Game) {
