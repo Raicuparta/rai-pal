@@ -41,8 +41,8 @@ export component GameModRow inherits VerticalLayout {
                 if event.kind == PointerEventKind.down
                     && event.button == PointerEventButton.right {
                     root.open-menu(
-                        max(0px, min(row-touch.pressed-x, root.width - Theme.menu-width)),
-                        row-touch.pressed-y,
+                        max(0px, min(row-touch.mouse-x, root.width - Theme.menu-width)),
+                        row-touch.mouse-y,
                     );
                 }
             }
