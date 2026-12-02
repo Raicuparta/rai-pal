@@ -10,6 +10,7 @@ export struct DetailData {
     color-icon: bool = false,
     icon-color: brush = #000000,
     highlighted: bool = false,
+    value: string = "",
 }
 
 export component DetailItem inherits HorizontalLayout {
@@ -26,11 +27,29 @@ export component DetailItem inherits HorizontalLayout {
     horizontal-stretch: 0;
     cross-axis-alignment: center;
 
-    if root.detail.icon != Icon.none: SvgIcon {
+    if root.detail.icon != Icon.none && root.detail.value == "": SvgIcon {
         icon: root.detail.icon;
         size: Theme.font-xs;
         color: root.detail.highlighted ? Theme.primary
             : root.detail.color-icon ? root.detail.icon-color : root.detail.color;
+    }
+
+    if root.detail.value != "": Rectangle {
+        background: root.text-color;
+        border-radius: Theme.radius-sm;
+
+        HorizontalLayout {
+            padding-left: Theme.space-xs;
+            padding-right: Theme.space-xs;
+
+            Text {
+                text: root.detail.value;
+                font-weight: Theme.weight-bold;
+                font-size: Theme.font-xs;
+                color: white;
+                overflow: elide;
+            }
+        }
     }
 
     Text {
@@ -68,7 +87,8 @@ export component DetailList inherits VerticalLayout {
         for tag in tags: DetailItem {
             detail: {
                 icon: tag.dynamic ? Icon.tag-highlighted : root.tag-icon,
-                text: tag.text,
+                text: tag.title,
+                value: tag.value,
                 color: Theme.foreground,
                 highlighted: tag.dynamic,
             };

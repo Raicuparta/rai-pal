@@ -103,12 +103,14 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[GameMod
 		.tags
 		.iter()
 		.map(|tag| GameTag {
-			text: tag.to_string().into(),
+			title: tag.to_string().into(),
 			dynamic: false,
+			value: "".into(),
 		})
 		.collect::<Vec<_>>();
 	tags.extend(mod_tags.iter().map(|tag| GameTag {
-		text: tag.text.as_str().into(),
+		title: tag.title.as_str().into(),
+		value: tag.value.as_deref().unwrap_or_default().into(),
 		dynamic: tag.dynamic,
 	}));
 
@@ -125,8 +127,8 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[GameMod
 }
 
 fn tag_model(mut tags: Vec<GameTag>) -> slint::ModelRc<GameTag> {
-	tags.sort_by(|a, b| a.text.cmp(&b.text).then(b.dynamic.cmp(&a.dynamic)));
-	tags.dedup_by(|a, b| a.text == b.text);
+	tags.sort_by(|a, b| a.title.cmp(&b.title).then(b.dynamic.cmp(&a.dynamic)));
+	tags.dedup_by(|a, b| a.title == b.title);
 	tags.sort_by_key(|tag| !tag.dynamic);
 
 	Rc::new(slint::VecModel::from(tags)).into()

@@ -8,6 +8,9 @@ For agents: if asked to complete todos, do the ones in the "Do now" section one 
 
 ## Do later
 
+- reload focus doesnt refresh mods at all? should at least refresh local ones i guess.
+- godot is fully supported, shouldn't have a tooltip for that one.
+
 ## Notes, questions, decisions, etc
 
 ## Done

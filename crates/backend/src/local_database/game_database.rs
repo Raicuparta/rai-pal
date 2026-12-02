@@ -52,7 +52,8 @@ pub struct GameId {
 }
 
 pub struct GameModTag {
-	pub text: String,
+	pub title: String,
+	pub value: Option<String>,
 	pub dynamic: bool,
 }
 
@@ -552,10 +553,8 @@ impl GameDatabase for Db {
 			match serde_json::from_str::<ModTag>(&data) {
 				Ok(tag) => tags.push(GameModTag {
 					dynamic: tag.dynamic.is_some(),
-					text: match value {
-						Some(value) => format!("{}: {value}", tag.title),
-						None => tag.title,
-					},
+					title: tag.title,
+					value,
 				}),
 				Err(err) => log::warn!(
 					"Failed to parse mod tag for game ({provider_id}/{game_id}) from local database: {err}"
