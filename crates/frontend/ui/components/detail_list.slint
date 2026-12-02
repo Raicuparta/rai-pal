@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
-import { GameTag } from "../app_types.slint";
+import { FilterValueLabel, GameTag } from "../app_types.slint";
 import { Icon, SvgIcon } from "svg_icon.slint";
+import { Tr } from "../translations.slint";
 
 export struct DetailData {
     icon: Icon = Icon.none,
@@ -87,7 +88,7 @@ export component DetailList inherits VerticalLayout {
         for tag in tags: DetailItem {
             detail: {
                 icon: tag.dynamic ? Icon.tag-highlighted : root.tag-icon,
-                text: tag.title,
+                text: tag.label == FilterValueLabel.none ? tag.title : Tr.filter-value(tag.label),
                 value: tag.value,
                 color: Theme.foreground,
                 highlighted: tag.dynamic,

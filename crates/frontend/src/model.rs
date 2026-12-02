@@ -11,7 +11,9 @@ use rai_pal_backend::{
 
 use slint::Model as _;
 
-use crate::{EngineId, GameRowData, GameTag, engine_display, image_cache, release_date};
+use crate::{
+	EngineId, FilterValueLabel, GameRowData, GameTag, engine_display, image_cache, release_date,
+};
 
 pub fn make_row(game_id: &GameId) -> GameRowData {
 	let mut row = GameRowData {
@@ -104,12 +106,14 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[GameMod
 		.iter()
 		.map(|tag| GameTag {
 			title: tag.to_string().into(),
+			label: tag.label().into(),
 			dynamic: false,
 			value: "".into(),
 		})
 		.collect::<Vec<_>>();
 	tags.extend(mod_tags.iter().map(|tag| GameTag {
 		title: tag.title.as_str().into(),
+		label: FilterValueLabel::None,
 		value: tag.value.as_deref().unwrap_or_default().into(),
 		dynamic: tag.dynamic,
 	}));
