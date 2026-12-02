@@ -69,6 +69,7 @@ export enum Icon {
     dark-mode,
     sort,
     tag,
+    tag-highlighted,
 }
 
 export component SvgIcon inherits Image {
@@ -149,6 +150,7 @@ export component SvgIcon inherits Image {
         if icon == Icon.dark-mode { return @image-url("../icons/ui/dark-mode.svg"); }
         if icon == Icon.sort { return @image-url("../icons/ui/sort.svg"); }
         if icon == Icon.tag { return @image-url("../icons/ui/tag.svg"); }
+        if icon == Icon.tag-highlighted { return @image-url("../icons/ui/tag-highlighted.svg"); }
         return @image-url("");
     }
 }

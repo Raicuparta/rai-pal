@@ -5,13 +5,13 @@ use rai_pal_backend::{
 	game_providers::game_provider::GameProviderId,
 	local_database::{
 		app_database::Db,
-		game_database::{GameDatabase, GameId},
+		game_database::{GameDatabase, GameId, GameModTag},
 	},
 };
 
 use slint::Model as _;
 
-use crate::{EngineId, GameRowData, engine_display, image_cache, release_date};
+use crate::{EngineId, GameRowData, GameTag, engine_display, image_cache, release_date};
 
 pub fn make_row(game_id: &GameId) -> GameRowData {
 	let mut row = GameRowData {
@@ -98,13 +98,19 @@ pub fn reset_row(row: &mut GameRowData) {
 	row.release_date = "".into();
 }
 
-pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[String]) {
+pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[GameModTag]) {
 	let mut tags = game
 		.tags
 		.iter()
-		.map(ToString::to_string)
+		.map(|tag| GameTag {
+			text: tag.to_string().into(),
+			dynamic: false,
+		})
 		.collect::<Vec<_>>();
-	tags.extend(mod_tags.iter().cloned());
+	tags.extend(mod_tags.iter().map(|tag| GameTag {
+		text: tag.text.as_str().into(),
+		dynamic: tag.dynamic,
+	}));
 
 	let release_date = release_date::display(game.release_date_rfc3339.as_deref());
 
@@ -118,19 +124,15 @@ pub fn apply_game_to_row(row: &mut GameRowData, game: &Game, mod_tags: &[String]
 	row.loaded = true;
 }
 
-fn tag_model(mut tags: Vec<String>) -> slint::ModelRc<slint::SharedString> {
-	tags.sort();
-	tags.dedup();
+fn tag_model(mut tags: Vec<GameTag>) -> slint::ModelRc<GameTag> {
+	tags.sort_by(|a, b| a.text.cmp(&b.text).then(b.dynamic.cmp(&a.dynamic)));
+	tags.dedup_by(|a, b| a.text == b.text);
+	tags.sort_by_key(|tag| !tag.dynamic);
 
-	Rc::new(slint::VecModel::from(
-		tags.into_iter()
-			.map(slint::SharedString::from)
-			.collect::<Vec<_>>(),
-	))
-	.into()
+	Rc::new(slint::VecModel::from(tags)).into()
 }
 
-pub fn load_mod_tags(database: &Db, game: &Game) -> Vec<String> {
+pub fn load_mod_tags(database: &Db, game: &Game) -> Vec<GameModTag> {
 	database
 		.get_game_mod_tags(&game.provider_id, &game.game_id)
 		.unwrap_or_else(|err| {

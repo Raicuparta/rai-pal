@@ -35,8 +35,11 @@ pub trait GameDatabase {
 	fn refresh_game_mod_tags_for_game(&self, provider_id: &GameProviderId, game_id: &str)
 	-> Result;
 	fn get_game(&self, provider_id: &GameProviderId, game_id: &str) -> Result<Game>;
-	fn get_game_mod_tags(&self, provider_id: &GameProviderId, game_id: &str)
-	-> Result<Vec<String>>;
+	fn get_game_mod_tags(
+		&self,
+		provider_id: &GameProviderId,
+		game_id: &str,
+	) -> Result<Vec<GameModTag>>;
 	fn get_game_ids(&self, query: Option<GamesQuery>) -> Result<GameIdsResponse>;
 	fn get_providers_with_games(&self) -> Result<HashSet<GameProviderId>>;
 }
@@ -46,6 +49,11 @@ pub trait GameDatabase {
 pub struct GameId {
 	pub provider_id: GameProviderId,
 	pub game_id: String,
+}
+
+pub struct GameModTag {
+	pub text: String,
+	pub dynamic: bool,
 }
 
 pub struct GameIdsResponse {
@@ -523,7 +531,7 @@ impl GameDatabase for Db {
 		&self,
 		provider_id: &GameProviderId,
 		game_id: &str,
-	) -> Result<Vec<String>> {
+	) -> Result<Vec<GameModTag>> {
 		let rows = self
 			.read_db()?
 			.prepare_cached(
@@ -542,9 +550,12 @@ impl GameDatabase for Db {
 
 		for (data, value) in rows {
 			match serde_json::from_str::<ModTag>(&data) {
-				Ok(tag) => tags.push(match value {
-					Some(value) => format!("{}: {value}", tag.title),
-					None => tag.title,
+				Ok(tag) => tags.push(GameModTag {
+					dynamic: tag.dynamic.is_some(),
+					text: match value {
+						Some(value) => format!("{}: {value}", tag.title),
+						None => tag.title,
+					},
 				}),
 				Err(err) => log::warn!(
 					"Failed to parse mod tag for game ({provider_id}/{game_id}) from local database: {err}"

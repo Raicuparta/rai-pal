@@ -239,6 +239,11 @@ export struct GameModData {
     special-actions: [ModActionData],
 }
 
+export struct GameTag {
+    text: string,
+    dynamic: bool,
+}
+
 export struct GameRowData {
     provider: ProviderId,
     game-id: string,
@@ -247,7 +252,7 @@ export struct GameRowData {
     thumbnail-url: string,
     has-thumbnail: bool,
     installed: bool,
-    tags: [string],
+    tags: [GameTag],
     loaded: bool,
     engine: EngineId,
     engine-text: string,

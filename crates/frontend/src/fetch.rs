@@ -8,7 +8,10 @@ use std::{
 use rai_pal_backend::{
 	game::Game,
 	http,
-	local_database::{app_database::Db, game_database::GameDatabase},
+	local_database::{
+		app_database::Db,
+		game_database::{GameDatabase, GameModTag},
+	},
 	result::{ContextResult, LogErrExt, Result as BackendResult},
 };
 
@@ -48,7 +51,7 @@ struct FetchResult {
 	index: usize,
 	generation: u64,
 	game: Result<Game, String>,
-	mod_tags: Vec<String>,
+	mod_tags: Vec<GameModTag>,
 }
 
 struct DecodeJob {
