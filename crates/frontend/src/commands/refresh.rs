@@ -182,6 +182,11 @@ impl CommandHandler {
 			let result = (|| {
 				current_game.refresh_executable()?;
 				database.insert_game(&current_game);
+
+				if let Err(err) = refresh_mods(&database) {
+					log::error!("Failed to refresh mods: {err}");
+				}
+
 				database.refresh_installed_mods()?;
 				database.get_game(&current_game.provider_id, &current_game.game_id)
 			})();
