@@ -51,10 +51,10 @@ export component GameRow inherits VerticalLayout {
 
         HorizontalLayout {
             cross-axis-alignment: center;
-            opacity: game-row.installed ? 1 : 0.5;
 
             Rectangle {
                 width: 30px;
+                opacity: game-row.installed ? 1 : 0.5;
 
                 VerticalLayout {
                     alignment: center;
@@ -78,6 +78,7 @@ export component GameRow inherits VerticalLayout {
                 clip: true;
                 border-radius: Theme.radius-md;
                 background: Branding.provider-background(game-row.provider);
+                opacity: game-row.installed ? 1 : 0.5;
 
                 Image {
                     source: @image-url("../images/fallback-thumbnail.png");
@@ -99,6 +100,7 @@ export component GameRow inherits VerticalLayout {
                 alignment: center;
                 padding: Theme.space-sm;
                 spacing: Theme.space-2xs;
+                opacity: game-row.installed ? 1 : 0.75;
 
                 Text {
                     text: game-row.title;
