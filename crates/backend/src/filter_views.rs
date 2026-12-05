@@ -112,7 +112,7 @@ impl FilterValue for GameTag {
 	const HAS_UNKNOWN: bool = true;
 
 	fn label(&self) -> Option<FilterValueLabel> {
-		Some(GameTag::label(self))
+		Some(Self::label(self))
 	}
 
 	fn unknown_label() -> FilterValueLabel {

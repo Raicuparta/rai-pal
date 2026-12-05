@@ -8,7 +8,7 @@ pub enum GameTag {
 }
 
 impl GameTag {
-	pub fn label(&self) -> FilterValueLabel {
+	pub const fn label(&self) -> FilterValueLabel {
 		match self {
 			Self::VR => FilterValueLabel::TagVr,
 			Self::Demo => FilterValueLabel::TagDemo,
