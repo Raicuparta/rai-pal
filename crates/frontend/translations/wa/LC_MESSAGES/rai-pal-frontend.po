@@ -270,10 +270,6 @@ msgid "Only shows PC Xbox games if they're installed."
 msgstr "Waah waaah PC waah waaah if waaaaah waaaaaaaah!"
 
 msgctxt "filterValueNote"
-msgid "Godot games are not fully supported yet."
-msgstr "Waaah waaah wah wah waaah waaaaaaah waah!"
-
-msgctxt "filterValueNote"
 msgid "GameMaker games are not fully supported yet."
 msgstr "Waaaaaaah waaah wah wah waaah waaaaaaah waah!"
 

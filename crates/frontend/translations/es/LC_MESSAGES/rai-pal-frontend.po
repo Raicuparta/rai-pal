@@ -270,10 +270,6 @@ msgid "Only shows PC Xbox games if they're installed."
 msgstr "Solo muestra juegos de Xbox para PC si están instalados."
 
 msgctxt "filterValueNote"
-msgid "Godot games are not fully supported yet."
-msgstr "Los juegos de Godot no son totalmente compatibles aún."
-
-msgctxt "filterValueNote"
 msgid "GameMaker games are not fully supported yet."
 msgstr "Los juegos de GameMaker no son totalmente compatibles aún."
 

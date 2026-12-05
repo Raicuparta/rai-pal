@@ -8,8 +8,6 @@ For agents: if asked to complete todos, do the ones in the "Do now" section one 
 
 ## Do later
 
-- godot is fully supported, shouldn't have a tooltip for that one.
-
 ## Notes, questions, decisions, etc
 
 ## Done
