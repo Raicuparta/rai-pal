@@ -15,7 +15,7 @@ impl CommandHandler {
 			return;
 		};
 
-		apply_game_to_row(&mut row, game);
+		apply_game_to_row(&mut row, game, &model::load_mod_tags(&self.database, game));
 
 		let provider_actions = game
 			.provider_commands

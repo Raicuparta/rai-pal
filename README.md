@@ -26,39 +26,27 @@ Download the AppImage:
 
 ## What's this?
 
-A tool that helps you use and make universal game mods. That means mods that aren't made for any specific game, but work across multiple games, usually of the same game engine. Popular examples are [UEVR](https://github.com/praydog/uevr) and [UUVR](https://github.com/raicuparta/uuvr). Some features:
+A mod manager for all kinds of game mods, specifically for when you have large PC game libraries and want to find, install, and manage mods for your thousands of games. Some features:
 
-- Auto-find installed games from supported providers.
-- Auto-find owned (but not necessarily installed) games from supported providers.
+- Find installed games from supported providers.
+- Find owned (but not necessarily installed) games from supported providers:
+  - Steam
+  - GOG (requires GOG Galaxy on Windows, or Heroic on Linux)
+  - Epic (requires official Epic lanucher on Windows, or Heroic on Linux)
+  - Itch.io (requires Itch launcher)
+  - PC Xbox (Windows only)
+- Add games manually by dropping their executable on Rai Pal's window.
 - Detect relevant information about each game, such as their game engine and engine version.
-- Easily install/run the correct version of universal mods.
-- Easily update universal mods.
+- Install/run the correct version of mods, _without_ manual steps like changing launch arguments, etc.
+- Update mods.
 
-## Automatically finding games
+## Mods
 
-Rai Pal analyzes files on your system to determine which games you own, and which games you have currently installed. There's some guesswork involved in this, especially since Rai Pal tries to give you this information as quickly as possible, without the need to log in with each provider's account. Here is how Rai Pal handles finding games from each provider:
+Some of the popular mods that you can install with Rai Pal:
 
-| Provider | Installed games | Owned games | Notes                                                                                                                                                                                                                                                                   |
-| -------- | --------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Steam    | ✅              | ✅\*        | Also detects non-Steam games added to the Steam library.                                                                                                                                                                                                                |
-| GOG      | ✅              | ✅          |                                                                                                                                                                                                                                                                         |
-| Epic     | ✅              | ✅          |                                                                                                                                                                                                                                                                         |
-| Itch     | ✅              | ✅\*        | Does not include games from bundles, unless you add them to your library. There are [scripts](https://gist.github.com/lats/c920866caf9c0cb04e82abba411e1bb9) for adding all games from a bundle to your library, but they're slow and not recommended by the Itch team. |
-| PC Xbox  | ✅\*            | ❌          | Only finds installed games marked as moddable (the ones where you can open the game files folder via the Xbox app)                                                                                                                                                      |
-
-For all other providers, you'll have to manually add the games to Rai Pal using the "add game" button on the installed games tab, or by just dropping the game exe on the Rai Pal window.
-
-## Game engine detection
-
-Rai Pal also uses a few different methods for detecting game engines. There's a lot of guesswork here as well. For installed games this is usually pretty straightforward, but for owned games it involves using remote sources, and often going by the game's name. Here is how Rai Pal handles detecting the game engine from each provider:
-
-| Provider | Engine<br>(installed games) | Engine version<br>(installed games) | Engine<br>(owned games) | Engine version<br>(owned games) |
-| -------- | --------------------------- | ----------------------------------- | ----------------------- | ------------------------------- |
-| Steam    | ✅                          | ✅                                  | ⭐ Great guess          | 👍 Good guess                   |
-| GOG      | ✅                          | ✅                                  | 👍 Good guess           | 👍 Good guess                   |
-| Epic     | ✅                          | ✅                                  | 🤏 Decent guess         | 🤏 Decent guess                 |
-| Itch     | ✅                          | ✅                                  | 🤏 Decent guess         | 🤏 Decent guess                 |
-| PC Xbox  | ✅                          | Unity only                          | 👎 Not available        | 👎 Not available                |
+- **[UEVR](https://github.com/praydog/uevr)**: Unreal Engine VR Mod.
+- **[UUVR](https://github.com/raicuparta/uuvr)**: Universal Unity VR Mod.
+- **[Everyone](https://github.com/raicuparta/everyone-client)**: Universal Multiplayer for Unity, Unreal, Godot (and more) games.
 
 ## Deep links
 
@@ -76,7 +64,7 @@ To know what values you can pass to `providerId`, `gameId`, and `modId`, check t
 ## License
 
     Rai Pal
-    Copyright (C) 2024  Raicuparta
+    Copyright (C) 2026  Raicuparta
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by

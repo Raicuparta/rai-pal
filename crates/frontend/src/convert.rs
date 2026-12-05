@@ -89,7 +89,6 @@ slint_optional_enum_conversions!(FilterValueLabel => UiFilterValueLabel {
 
 slint_enum_conversions!(FilterValueNote => UiFilterValueNote {
 	None,
-	EngineGodotNotFullySupported,
 	EngineGameMakerNotFullySupported,
 	ProviderXboxOnlyInstalled,
 });

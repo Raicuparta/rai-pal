@@ -61,7 +61,6 @@ export enum Icon {
     epic,
     gog,
     itch,
-    local-files,
     steam,
     xbox,
     rai,
@@ -69,6 +68,8 @@ export enum Icon {
     light-mode,
     dark-mode,
     sort,
+    tag,
+    tag-highlighted,
 }
 
 export component SvgIcon inherits Image {
@@ -141,7 +142,6 @@ export component SvgIcon inherits Image {
         if icon == Icon.epic { return @image-url("../icons/providers/epic.svg"); }
         if icon == Icon.gog { return @image-url("../icons/providers/gog.svg"); }
         if icon == Icon.itch { return @image-url("../icons/providers/itch.svg"); }
-        if icon == Icon.local-files { return @image-url("../icons/providers/local-files.svg"); }
         if icon == Icon.steam { return @image-url("../icons/providers/steam.svg"); }
         if icon == Icon.xbox { return @image-url("../icons/providers/xbox.svg"); }
         if icon == Icon.rai { return @image-url("../icons/brands/rai.svg"); }
@@ -149,6 +149,8 @@ export component SvgIcon inherits Image {
         if icon == Icon.light-mode { return @image-url("../icons/ui/light-mode.svg"); }
         if icon == Icon.dark-mode { return @image-url("../icons/ui/dark-mode.svg"); }
         if icon == Icon.sort { return @image-url("../icons/ui/sort.svg"); }
+        if icon == Icon.tag { return @image-url("../icons/ui/tag.svg"); }
+        if icon == Icon.tag-highlighted { return @image-url("../icons/ui/tag-highlighted.svg"); }
         return @image-url("");
     }
 }

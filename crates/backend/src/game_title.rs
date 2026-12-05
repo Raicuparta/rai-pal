@@ -14,6 +14,8 @@ static EDITION_REGEX: &lazy_regex::Lazy<regex::Regex> =
 // So we need to normalize the titles.
 // Some ways of normalizing the titles work for some games/providers, some work for others.
 // So we have a list of different normalization methods, so we can try each one later.
+// The remote DB mostly stores primary normalized titles, so generating all these
+// variants here is what lets a local title like "Game - DLC" match the base game.
 pub fn get_normalized_titles(title: &str) -> Vec<String> {
 	// Order is important here. First items will be attempted first.
 	let mut normalized_titles = vec![
@@ -39,12 +41,14 @@ pub fn normalize_executable_name(name: &str) -> String {
 }
 
 fn normalize_title(title: &str) -> String {
-	let normalized = title
-		.nfd()
-		.filter(|c| !unicode_normalization::char::is_combining_mark(*c))
-		.collect::<String>();
+	let decomposed = title.nfkd().collect::<String>();
+	let normalized = regex_replace_all!(
+		r"(\p{Script=Latin}|\p{Script=Greek}|\p{Script=Cyrillic})\p{M}+",
+		&decomposed,
+		"$1"
+	);
 
-	regex_replace_all!(r"\W+", &normalized, "").to_lowercase()
+	regex_replace_all!(r"[^\p{L}\p{N}\p{M}]+", &normalized, "").to_lowercase()
 }
 
 pub fn is_probably_demo(title: &str) -> bool {

@@ -12,6 +12,7 @@ use rai_pal_backend::{
 		mod_database::ModDatabase,
 	},
 	mod_sources::refresh,
+	mods::dynamic_tags::refresh_dynamic_tags,
 	remote_game,
 	result::LogErrExt,
 };
@@ -19,7 +20,8 @@ use slint::{ComponentHandle, ModelRc, SharedString};
 
 use crate::{
 	ActionKind, MainWindow, MessageContext, RefreshTaskData, RefreshTaskKind, action_state,
-	model::apply_game_to_row, notifications, runtime,
+	model::{apply_game_to_row, load_mod_tags},
+	notifications, runtime,
 };
 
 use super::query::ScrollBehavior;
@@ -127,6 +129,10 @@ impl CommandHandler {
 				Err(err) => log::error!("Failed to get remote game database path: {err}"),
 			}
 
+			if let Err(err) = runtime::block_on(refresh_dynamic_tags(&database, true)) {
+				log::error!("Failed to refresh dynamic tag values: {err}");
+			}
+
 			if let Err(err) = database.refresh_game_mod_tags() {
 				log::error!("Failed to refresh game mod tags: {err}");
 			}
@@ -176,6 +182,11 @@ impl CommandHandler {
 			let result = (|| {
 				current_game.refresh_executable()?;
 				database.insert_game(&current_game);
+
+				if let Err(err) = refresh_mods(&database) {
+					log::error!("Failed to refresh mods: {err}");
+				}
+
 				database.refresh_installed_mods()?;
 				database.get_game(&current_game.provider_id, &current_game.game_id)
 			})();
@@ -267,7 +278,11 @@ impl CommandHandler {
 		};
 
 		let mut row = window.get_selected_game_row();
-		apply_game_to_row(&mut row, &updated_game);
+		apply_game_to_row(
+			&mut row,
+			&updated_game,
+			&load_mod_tags(&self.database, &updated_game),
+		);
 		self.show_game_details(&updated_game, row);
 		self.refresh_mods(&updated_game);
 	}

@@ -60,11 +60,13 @@ fn check_ui_diagnostics(project_file: &i_slint_compiler::project_file::ProjectFi
 	);
 	project_file.apply_to(&mut config);
 
-	let (_, diag, _) = spin_on::spin_on(i_slint_compiler::compile_syntax_node(
+	let (_, mut diag, _) = spin_on::spin_on(i_slint_compiler::compile_syntax_node(
 		syntax_node,
 		diag,
 		config,
 	));
+
+	diag.remove_infos();
 
 	if diag.is_empty() {
 		return;

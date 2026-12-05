@@ -286,7 +286,7 @@ impl CommandHandler {
 		};
 
 		let mut row = rows.row_data(index).unwrap_or_default();
-		apply_game_to_row(&mut row, game);
+		apply_game_to_row(&mut row, game, &model::load_mod_tags(&self.database, game));
 		rows.set_row_data(index, row.clone());
 		self.show_game_details(game, row);
 	}

@@ -37,7 +37,6 @@ pub enum FilterValueLabel {
 pub enum FilterValueNote {
 	#[default]
 	None,
-	EngineGodotNotFullySupported,
 	EngineGameMakerNotFullySupported,
 	ProviderXboxOnlyInstalled,
 }
@@ -102,7 +101,6 @@ impl FilterValue for EngineBrand {
 
 	fn note(&self) -> FilterValueNote {
 		match self {
-			Self::Godot => FilterValueNote::EngineGodotNotFullySupported,
 			Self::GameMaker => FilterValueNote::EngineGameMakerNotFullySupported,
 			_ => FilterValueNote::None,
 		}
@@ -114,10 +112,7 @@ impl FilterValue for GameTag {
 	const HAS_UNKNOWN: bool = true;
 
 	fn label(&self) -> Option<FilterValueLabel> {
-		Some(match self {
-			Self::VR => FilterValueLabel::TagVr,
-			Self::Demo => FilterValueLabel::TagDemo,
-		})
+		Some(Self::label(self))
 	}
 
 	fn unknown_label() -> FilterValueLabel {

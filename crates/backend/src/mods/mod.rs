@@ -1,3 +1,4 @@
+pub mod dynamic_tags;
 pub mod game_mods;
 pub mod installed_mod;
 pub mod manifest;

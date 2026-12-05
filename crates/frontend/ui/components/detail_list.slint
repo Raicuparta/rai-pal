@@ -1,0 +1,98 @@
+import { Theme } from "../theme.slint";
+import { FilterValueLabel, GameTag } from "../app_types.slint";
+import { Icon, SvgIcon } from "svg_icon.slint";
+import { Tr } from "../translations.slint";
+
+export struct DetailData {
+    icon: Icon = Icon.none,
+    text: string = "",
+    tooltip: string = "",
+    color: brush,
+    color-icon: bool = false,
+    icon-color: brush = #000000,
+    highlighted: bool = false,
+    value: string = "",
+}
+
+export component DetailItem inherits HorizontalLayout {
+    in property <DetailData> detail;
+
+    private property <brush> text-color: root.detail.highlighted ? Theme.primary : root.detail.color;
+
+    visible: root.detail.text != "";
+    width: root.detail.text == "" ? 0px : self.preferred-width;
+    height: root.detail.text == "" ? 0px : self.preferred-height;
+    padding-right: root.detail.text == "" ? 0px : Theme.space-md;
+    padding-bottom: root.detail.text == "" ? 0px : Theme.space-2xs;
+    spacing: Theme.space-2xs;
+    horizontal-stretch: 0;
+    cross-axis-alignment: center;
+
+    if root.detail.icon != Icon.none && root.detail.value == "": SvgIcon {
+        icon: root.detail.icon;
+        size: Theme.font-xs;
+        color: root.detail.highlighted ? Theme.primary
+            : root.detail.color-icon ? root.detail.icon-color : root.detail.color;
+    }
+
+    if root.detail.value != "": Rectangle {
+        background: root.text-color;
+        border-radius: Theme.radius-sm;
+
+        HorizontalLayout {
+            padding-left: Theme.space-xs;
+            padding-right: Theme.space-xs;
+
+            Text {
+                text: root.detail.value;
+                font-weight: Theme.weight-bold;
+                font-size: Theme.font-xs;
+                color: white;
+                overflow: elide;
+            }
+        }
+    }
+
+    Text {
+        text: root.detail.text;
+        font-size: Theme.font-xs;
+        font-weight: root.detail.highlighted ? Theme.weight-bold : Theme.weight-normal;
+        color: root.text-color;
+        overflow: elide;
+
+        if root.detail.tooltip != "": Tooltip {
+            text: @markdown("\{root.detail.tooltip}");
+        }
+    }
+}
+
+export component DetailList inherits VerticalLayout {
+    in property <[DetailData]> details;
+    in property <[GameTag]> tags;
+    in property <Icon> tag-icon: Icon.tag;
+
+    alignment: start;
+
+    FlexboxLayout {
+        cross-axis-alignment: center;
+
+        for detail in details: DetailItem {
+            detail: detail;
+        }
+    }
+
+    if root.tags.length > 0: FlexboxLayout {
+        height: self.preferred-height;
+        cross-axis-alignment: center;
+
+        for tag in tags: DetailItem {
+            detail: {
+                icon: tag.dynamic ? Icon.tag-highlighted : root.tag-icon,
+                text: tag.label == FilterValueLabel.none ? tag.title : Tr.filter-value(tag.label),
+                value: tag.value,
+                color: Theme.foreground,
+                highlighted: tag.dynamic,
+            };
+        }
+    }
+}

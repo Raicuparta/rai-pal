@@ -122,10 +122,8 @@ pub fn register_events(window: &MainWindow) {
 					handler.refresh_selected_game_on_focus();
 				}
 			}
-			winit::event::WindowEvent::Focused(false) => {
-				crate::runtime::set_pointer_pressed(false);
-			}
-			winit::event::WindowEvent::CursorLeft { .. } => {
+			winit::event::WindowEvent::Focused(false)
+			| winit::event::WindowEvent::CursorLeft { .. } => {
 				crate::runtime::set_pointer_pressed(false);
 			}
 			winit::event::WindowEvent::HoveredFile(_) => {

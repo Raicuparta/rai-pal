@@ -232,6 +232,19 @@ pub(crate) fn create_tables(connection: &rusqlite::Connection) -> Result {
 				PRIMARY KEY (mod_id, tag)
 			) WITHOUT ROWID;
 
+			CREATE TABLE IF NOT EXISTS mod_tag_values (
+				tag TEXT NOT NULL,
+				external_id_provider TEXT NOT NULL,
+				external_id TEXT NOT NULL,
+				value TEXT NOT NULL,
+				PRIMARY KEY (tag, external_id_provider, external_id)
+			) WITHOUT ROWID;
+
+			CREATE TABLE IF NOT EXISTS mod_tag_fetch_state (
+				tag TEXT NOT NULL PRIMARY KEY,
+				fetched_at INTEGER NOT NULL
+			);
+
 			CREATE TABLE IF NOT EXISTS installed_mods (
 				exe_path_hash TEXT NOT NULL,
 				mod_id TEXT NOT NULL,
@@ -985,6 +998,23 @@ fn try_replace_catalog(db: &Db, mods: &[Mod], tags: &BTreeMap<String, ModTag>) -
 	for (tag_id, tag) in tags {
 		insert_mod_tag(&transaction, tag_id, tag)?;
 	}
+
+	let dynamic_tag_ids = serde_json::to_string(
+		&tags
+			.iter()
+			.filter(|(_, tag)| tag.dynamic.is_some())
+			.map(|(tag_id, _)| tag_id)
+			.collect::<Vec<_>>(),
+	)?;
+
+	transaction.execute(
+		"DELETE FROM main.mod_tag_values WHERE tag NOT IN (SELECT value FROM json_each(?))",
+		[&dynamic_tag_ids],
+	)?;
+	transaction.execute(
+		"DELETE FROM main.mod_tag_fetch_state WHERE tag NOT IN (SELECT value FROM json_each(?))",
+		[&dynamic_tag_ids],
+	)?;
 
 	transaction.commit()?;
 	drop(connection);

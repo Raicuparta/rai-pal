@@ -202,7 +202,6 @@ export enum FilterValueLabel {
 
 export enum FilterValueNote {
     none,
-    engine-godot-not-fully-supported,
     engine-game-maker-not-fully-supported,
     provider-xbox-only-installed,
 }
@@ -231,11 +230,19 @@ export struct GameModData {
     version-text: string,
     release-date: string,
     author: string,
+    engine: EngineId,
     engine-text: string,
     status: ModStatus,
     deprecated: bool,
     actions: [ModActionData],
     special-actions: [ModActionData],
+}
+
+export struct GameTag {
+    title: string,
+    label: FilterValueLabel,
+    value: string,
+    dynamic: bool,
 }
 
 export struct GameRowData {
@@ -246,15 +253,11 @@ export struct GameRowData {
     thumbnail-url: string,
     has-thumbnail: bool,
     installed: bool,
-    tags: [string],
+    tags: [GameTag],
     loaded: bool,
     engine: EngineId,
-    engine-name: string,
-    engine-version: string,
-    engine-details: string,
-    release-day: string,
-    release-month: string,
-    release-year: string,
+    engine-text: string,
+    release-date: string,
 }
 
 export struct ModsTabModData {
@@ -263,6 +266,7 @@ export struct ModsTabModData {
     version-text: string,
     release-date: string,
     author: string,
+    engine: EngineId,
     engine-text: string,
     deprecated: bool,
     actions: [ModActionData],
