@@ -121,6 +121,10 @@ msgctxt "debugData"
 msgid "Close"
 msgstr "Cerrar"
 
+msgctxt "discordButton"
+msgid "Join Rai's Discord"
+msgstr "Únete al Discord de Rai"
+
 msgctxt "downloadStatusMenu"
 msgid "Downloads"
 msgstr "Descargas"
