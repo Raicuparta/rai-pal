@@ -121,6 +121,10 @@ msgctxt "debugData"
 msgid "Close"
 msgstr "閉じる"
 
+msgctxt "discordButton"
+msgid "Join Rai's Discord"
+msgstr "RaiのDiscordに参加"
+
 msgctxt "downloadStatusMenu"
 msgid "Downloads"
 msgstr "ダウンロード"

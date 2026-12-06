@@ -121,6 +121,10 @@ msgctxt "debugData"
 msgid "Close"
 msgstr "关闭"
 
+msgctxt "discordButton"
+msgid "Join Rai's Discord"
+msgstr "加入 Rai 的 Discord"
+
 msgctxt "downloadStatusMenu"
 msgid "Downloads"
 msgstr "下载"

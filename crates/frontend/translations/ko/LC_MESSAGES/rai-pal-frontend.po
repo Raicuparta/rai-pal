@@ -121,6 +121,10 @@ msgctxt "debugData"
 msgid "Close"
 msgstr "닫기"
 
+msgctxt "discordButton"
+msgid "Join Rai's Discord"
+msgstr "Rai의 Discord 참여"
+
 msgctxt "downloadStatusMenu"
 msgid "Downloads"
 msgstr "다운로드"

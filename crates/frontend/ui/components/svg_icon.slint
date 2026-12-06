@@ -53,6 +53,7 @@ export enum Icon {
     github,
     patreon,
     paypal,
+    discord,
     gamemaker,
     godot,
     unity,
@@ -134,6 +135,7 @@ export component SvgIcon inherits Image {
         if icon == Icon.github { return @image-url("../icons/brands/github.svg"); }
         if icon == Icon.patreon { return @image-url("../icons/brands/patreon.svg"); }
         if icon == Icon.paypal { return @image-url("../icons/brands/paypal.svg"); }
+        if icon == Icon.discord { return @image-url("../icons/brands/discord.svg"); }
         if icon == Icon.gamemaker { return @image-url("../icons/engines/gamemaker.svg"); }
         if icon == Icon.godot { return @image-url("../icons/engines/godot.svg"); }
         if icon == Icon.unity { return @image-url("../icons/engines/unity.svg"); }

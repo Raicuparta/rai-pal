@@ -1,0 +1,28 @@
+import { Theme } from "../theme.slint";
+import { NavButton } from "nav_button.slint";
+import { Icon, SvgIcon } from "svg_icon.slint";
+import { ModActions } from "../actions.slint";
+
+export component DiscordButton inherits Rectangle {
+    private property <string> button-tooltip: @tr("discordButton" => "Join Rai's Discord");
+    private property <string> invite-url: "https://discord.gg/ShY9HN3TH2";
+    private property <length> icon-size: 24px;
+
+    NavButton {
+        accessible-label: root.button-tooltip;
+
+        clicked => {
+            ModActions.open-url(root.invite-url);
+        }
+
+        SvgIcon {
+            icon: Icon.discord;
+            size: root.icon-size;
+            color: Theme.foreground;
+        }
+    }
+
+    Tooltip {
+        text: @markdown("\{root.button-tooltip}");
+    }
+}
