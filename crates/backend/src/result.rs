@@ -138,6 +138,9 @@ pub enum Error {
 	#[error("Auth failed: `{0}`")]
 	Auth(String),
 
+	#[error("Shared mod file error: `{0}`")]
+	SharedModFile(String),
+
 	#[error("Failed to find mod manifest in path: `{0}`")]
 	ManifestNotFound(String),
 
