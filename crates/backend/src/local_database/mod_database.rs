@@ -248,6 +248,7 @@ pub(crate) fn create_tables(connection: &rusqlite::Connection) -> Result {
 			CREATE TABLE IF NOT EXISTS installed_mods (
 				exe_path_hash TEXT NOT NULL,
 				mod_id TEXT NOT NULL,
+				install_kind TEXT NOT NULL,
 				manifest TEXT,
 				PRIMARY KEY (exe_path_hash, mod_id)
 			);
@@ -470,14 +471,16 @@ impl ModDatabase for Db {
 				"INSERT OR REPLACE INTO main.installed_mods (
 					exe_path_hash,
 					mod_id,
+					install_kind,
 					manifest
-				) VALUES ($1, $2, $3)",
+				) VALUES ($1, $2, $3, $4)",
 			)?;
 
 			for (exe_path_hash, installed_manifest) in installed_mod_rows {
 				statement.execute(rusqlite::params![
 					exe_path_hash,
 					installed_manifest.id,
+					installed_manifest.install_kind,
 					installed_manifest
 						.manifest
 						.as_ref()
@@ -597,7 +600,7 @@ impl ModDatabase for Db {
 				LEFT JOIN main.installed_mods im ON
 					g.exe_path_hash = im.exe_path_hash
 					AND m.id = im.mod_id
-				WHERE im.mod_id IS NOT NULL OR {mod_matches_game}
+				WHERE (im.mod_id IS NOT NULL AND im.install_kind = $4) OR {mod_matches_game}
 			),
 			installed_dependencies AS (
 				SELECT dependant.mod_id AS mod_id, dependency.value AS dependency
@@ -638,6 +641,7 @@ impl ModDatabase for Db {
 					provider_id.to_string(),
 					game_id.to_string(),
 					OperatingSystem::get_current().to_string(),
+					InstallKind::PerGame.to_string(),
 				],
 				|row| {
 					let install_state = match (row.get::<_, bool>(2)?, row.get::<_, bool>(4)?) {
