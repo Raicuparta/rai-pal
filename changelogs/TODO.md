@@ -11,5 +11,3 @@ For agents: if asked to complete todos, do the ones in the "Do now" section one 
 ## Notes, questions, decisions, etc
 
 ## Done
-
-- Shared mod files: added `GET`/`PUT` `/shared-file` user socket endpoints for UTF-8 text files under `shared-mods/<modId>/`.

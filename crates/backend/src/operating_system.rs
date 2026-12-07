@@ -61,7 +61,23 @@ impl Platform {
 
 /// Infer the operating system an executable targets by reading its file header.
 /// Windows executables are PE files (`MZ` magic), Linux executables are ELF files.
-pub fn get_os_from_path(exe_path: &Path) -> Option<OperatingSystem> {
+/// Falls back to the file extension, then the host OS, if the header can't be read.
+pub fn get_os_from_path(exe_path: &Path) -> OperatingSystem {
+	get_os_from_file_header(exe_path).unwrap_or_else(|| {
+		let is_windows_exe = exe_path
+			.extension()
+			.and_then(|extension| extension.to_str())
+			.is_some_and(|extension| extension.eq_ignore_ascii_case("exe"));
+
+		if is_windows_exe {
+			OperatingSystem::Windows
+		} else {
+			OperatingSystem::get_current()
+		}
+	})
+}
+
+fn get_os_from_file_header(exe_path: &Path) -> Option<OperatingSystem> {
 	let mut file = File::open(exe_path).ok_or_log(&format!(
 		"Failed to open executable to detect OS: {}",
 		exe_path.display()
