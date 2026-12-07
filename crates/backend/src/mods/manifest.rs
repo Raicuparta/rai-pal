@@ -5,7 +5,7 @@ use std::{
 };
 
 use fs_err::PathExt as FsErrPathExt;
-use rai_pal_proc_macros::serde_enum;
+use rai_pal_proc_macros::{serde_enum, sql_enum};
 
 use crate::{
 	app_paths,
@@ -34,6 +34,7 @@ pub enum ModPathType {
 }
 
 #[serde_enum]
+#[sql_enum]
 pub enum InstallKind {
 	Shared,
 	PerGame,
@@ -210,6 +211,7 @@ pub enum ModDependency {
 #[derive(Clone, Debug)]
 pub struct InstalledManifest {
 	pub id: String,
+	pub install_kind: InstallKind,
 	pub manifest: Option<Mod>,
 }
 
@@ -232,6 +234,7 @@ impl InstalledManifest {
 
 				Some(Self {
 					id: manifest.id.clone(),
+					install_kind,
 					manifest: Some(manifest),
 				})
 			}
@@ -255,6 +258,7 @@ impl InstalledManifest {
 
 				Some(Self {
 					id: file_name,
+					install_kind,
 					manifest: None,
 				})
 			}

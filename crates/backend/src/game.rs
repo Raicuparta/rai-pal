@@ -252,7 +252,9 @@ impl Game {
 					.insert(GameIdKind::NormalizedExecutable, normalized_executable_name);
 			}
 
-			self.executable_os = operating_system::get_os_from_path(&self.original_exe_path());
+			self.executable_os = Some(operating_system::get_os_from_path(
+				&self.original_exe_path(),
+			));
 
 			// Order matters here. We're checking all sequentially, so we should leave the most expensive ones last.
 			let _ = unity::process_game(self)
