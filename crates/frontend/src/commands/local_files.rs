@@ -16,7 +16,7 @@ use rai_pal_backend::{
 		game_provider::GameProviderId, local_files_provider,
 		provider_command::ProviderCommandAction,
 	},
-	local_database::{game_database::GameDatabase, mod_database::ModDatabase},
+	local_database::mod_database::ModDatabase,
 	path_extensions::PathExt,
 };
 use slint::ComponentHandle;
@@ -64,8 +64,8 @@ impl CommandHandler {
 			let path = path.normalize();
 
 			let result = runtime::block_on(async {
-				let game = local_files_provider::add_game(&path).await?;
-				database.insert_game(&game);
+				local_files_provider::add_game(&path).await?;
+				GameProviderId::LocalFiles.insert_games(&database)?;
 				Ok::<(), rai_pal_backend::result::Error>(())
 			});
 
@@ -216,11 +216,8 @@ impl CommandHandler {
 
 		thread::spawn(move || {
 			let result = runtime::block_on(async {
-				let games = local_files_provider::add_directory(&path).await?;
-
-				for game in &games {
-					database.insert_game(game);
-				}
+				local_files_provider::add_directory(&path).await?;
+				GameProviderId::LocalFiles.insert_games(&database)?;
 
 				Ok::<(), rai_pal_backend::result::Error>(())
 			});
@@ -321,15 +318,14 @@ impl CommandHandler {
 
 					if path.is_dir() {
 						for game in local_files_provider::add_directory(&path).await? {
-							database.insert_game(&game);
 							last_added = Some(game);
 						}
 					} else {
-						let game = local_files_provider::add_game(&path).await?;
-						database.insert_game(&game);
-						last_added = Some(game);
+						last_added = Some(local_files_provider::add_game(&path).await?);
 					}
 				}
+
+				GameProviderId::LocalFiles.insert_games(&database)?;
 
 				Ok::<_, rai_pal_backend::result::Error>(last_added)
 			});

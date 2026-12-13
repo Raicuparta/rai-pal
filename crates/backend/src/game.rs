@@ -1,4 +1,7 @@
-use std::path::{Path, PathBuf};
+use std::{
+	collections::HashMap,
+	path::{Path, PathBuf},
+};
 
 use crate::{
 	app_paths,
@@ -309,4 +312,148 @@ impl Game {
 			Ok(app_paths::base_dirs()?.config_dir().to_owned())
 		}
 	}
+}
+
+pub fn compute_title_discriminators(games: &mut [Game]) {
+	let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
+	for (idx, game) in games.iter().enumerate() {
+		if game.exe_path.is_some() {
+			groups
+				.entry(game.display_title.clone())
+				.or_default()
+				.push(idx);
+		}
+	}
+
+	for indices in groups.values() {
+		if indices.len() <= 1 {
+			continue;
+		}
+
+		let parents: Vec<Option<PathBuf>> = indices
+			.iter()
+			.map(|&idx| {
+				games[idx]
+					.exe_path
+					.as_deref()
+					.and_then(Path::parent)
+					.map(Path::to_path_buf)
+			})
+			.collect();
+
+		let all_same_folder = parents.windows(2).all(|pair| pair[0] == pair[1]);
+		let folder_discriminators = if all_same_folder {
+			vec![None; indices.len()]
+		} else {
+			folder_discriminators(&parents)
+		};
+		let file_discriminators = file_name_discriminators(games, indices, &parents);
+
+		for (i, &idx) in indices.iter().enumerate() {
+			let discriminator = match (&folder_discriminators[i], &file_discriminators[i]) {
+				(Some(folder), Some(file)) => Some(format!("{folder} / {file}")),
+				(Some(folder), None) => Some(folder.clone()),
+				(None, Some(file)) => Some(file.clone()),
+				(None, None) => None,
+			};
+			games[idx].title_discriminator = discriminator;
+		}
+	}
+}
+
+fn folder_discriminators(parents: &[Option<PathBuf>]) -> Vec<Option<String>> {
+	let components: Vec<Vec<String>> = parents
+		.iter()
+		.map(|parent| {
+			parent.as_deref().map_or_else(Vec::new, |parent| {
+				parent
+					.components()
+					.rev()
+					.map(|component| component.as_os_str().to_string_lossy().into_owned())
+					.collect()
+			})
+		})
+		.collect();
+
+	let mut discriminators = vec![None; parents.len()];
+
+	for level in 0.. {
+		let mut seen: HashMap<&str, Vec<usize>> = HashMap::new();
+		for (i, components) in components.iter().enumerate() {
+			if let Some(component) = components.get(level) {
+				seen.entry(component.as_str()).or_default().push(i);
+			}
+		}
+
+		if seen.len() > 1 {
+			for (component, member_indices) in &seen {
+				for &member_idx in member_indices {
+					discriminators[member_idx] = Some(component.to_string());
+				}
+			}
+			break;
+		}
+
+		if seen.is_empty() {
+			break;
+		}
+	}
+
+	discriminators
+}
+
+fn file_name_discriminators(
+	games: &[Game],
+	indices: &[usize],
+	parents: &[Option<PathBuf>],
+) -> Vec<Option<String>> {
+	let mut discriminators = vec![None; indices.len()];
+	let mut folder_groups: HashMap<&Option<PathBuf>, Vec<usize>> = HashMap::new();
+	for (i, parent) in parents.iter().enumerate() {
+		folder_groups.entry(parent).or_default().push(i);
+	}
+
+	for group in folder_groups.values() {
+		if group.len() <= 1 {
+			continue;
+		}
+
+		let file_names: Vec<String> = group
+			.iter()
+			.map(|&i| {
+				games[indices[i]]
+					.exe_path
+					.as_deref()
+					.and_then(Path::file_name)
+					.map_or_else(String::new, |name| name.to_string_lossy().into_owned())
+			})
+			.collect();
+		let file_stems: Vec<String> = group
+			.iter()
+			.map(|&i| {
+				games[indices[i]]
+					.exe_path
+					.as_deref()
+					.and_then(Path::file_stem)
+					.map_or_else(String::new, |stem| stem.to_string_lossy().into_owned())
+			})
+			.collect();
+
+		let same_stem = file_stems.windows(2).all(|pair| pair[0] == pair[1]);
+
+		for (j, &i) in group.iter().enumerate() {
+			discriminators[i] = if same_stem {
+				games[indices[i]]
+					.exe_path
+					.as_deref()
+					.and_then(Path::extension)
+					.map(|extension| extension.to_string_lossy().into_owned())
+					.or_else(|| Some(file_names[j].clone()))
+			} else {
+				Some(file_names[j].clone())
+			};
+		}
+	}
+
+	discriminators
 }

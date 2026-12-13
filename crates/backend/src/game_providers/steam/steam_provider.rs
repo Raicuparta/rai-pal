@@ -12,7 +12,7 @@ use super::{
 	steam_dir::{find_steam_dir, get_appinfo_dir, get_appinfo_path, get_appinfo_paths},
 };
 use crate::{
-	game::Game,
+	game::{Game, compute_title_discriminators},
 	game_providers::{
 		game_provider::{GameProviderId, ProviderActions, ProviderParser},
 		provider_command::{ProviderCommandAction, ProviderCommandKind},
@@ -156,23 +156,14 @@ impl Steam {
 			}
 
 			let app_name = app_info.name.clone();
+			let is_default_launch_option = !used_names.contains(&app_name);
 
 			let mut installed_game = game.clone();
 			installed_game.set_executable(&full_path);
-			installed_game.title_discriminator = if used_names.contains(&app_name) {
-				Some(
-					launch_option
-						.description
-						.as_ref()
-						.map_or_else(|| full_path.display().to_string(), Clone::clone),
-				)
-			} else {
-				None
-			};
 
 			installed_game.add_provider_command(
 				ProviderCommandAction::StartViaProvider,
-				get_start_command(&launch_option, &installed_game.title_discriminator),
+				get_start_command(&launch_option, is_default_launch_option),
 			);
 
 			// Since there can be multiple Steam games within one installed app_id,
@@ -184,6 +175,8 @@ impl Steam {
 			used_paths.insert(full_path);
 			installed_games.push(installed_game);
 		}
+
+		compute_title_discriminators(&mut installed_games);
 
 		installed_games
 	}
@@ -374,11 +367,10 @@ impl crate::game_providers::game_provider::WineProviderActions for Steam {}
 
 pub fn get_start_command(
 	steam_launch: &SteamLaunchOption,
-	discriminator: &Option<String>,
+	is_default_launch_option: bool,
 ) -> ProviderCommandKind {
-	ProviderCommandKind::String(if discriminator.is_none() {
-		// If a game has no discriminator, it means we're probably using the default launch option.
-		// For those, we use the steam://rungameid command, since that one will make steam show a nice
+	ProviderCommandKind::String(if is_default_launch_option {
+		// For the default launch option, we use the steam://rungameid command, since that one will make steam show a nice
 		// loading popup, wait for game updates, etc.
 
 		format!("steam://rungameid/{}", steam_launch.app_id)

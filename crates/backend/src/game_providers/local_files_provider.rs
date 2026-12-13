@@ -1,5 +1,5 @@
 use std::{
-	collections::{HashMap, HashSet},
+	collections::HashSet,
 	path::{Path, PathBuf},
 	time::Instant,
 };
@@ -10,7 +10,7 @@ use super::game_provider::ProviderActions;
 use super::provider_command::{ProviderCommandAction, ProviderCommandKind};
 use crate::{
 	app_paths,
-	game::Game,
+	game::{Game, compute_title_discriminators},
 	game_providers::game_provider::WineProviderActions,
 	path_extensions::PathExt,
 	result::{Error, Result},
@@ -200,7 +200,11 @@ fn read_games_config(games_config_path: &Path) -> GamesConfig {
 }
 
 fn get_game_from_path(exe_path: &Path) -> Result<Game> {
-	let name = exe_path.file_name_without_extension()?.to_string();
+	let name = exe_path
+		.file_name()
+		.and_then(|file_name| file_name.to_str())
+		.ok_or_else(|| Error::InvalidOsStr(exe_path.display().to_string()))?
+		.to_string();
 	let parent_folder = exe_path
 		.parent()
 		.and_then(|p| p.file_name())
@@ -221,63 +225,6 @@ fn get_game_from_path(exe_path: &Path) -> Result<Game> {
 
 	game.add_provider_command(ProviderCommandAction::Delete, ProviderCommandKind::Delete);
 	Ok(game)
-}
-
-fn compute_title_discriminators(games: &mut [Game]) {
-	let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
-	for (idx, game) in games.iter().enumerate() {
-		if game.exe_path.is_some() {
-			groups
-				.entry(game.display_title.clone())
-				.or_default()
-				.push(idx);
-		}
-	}
-
-	for indices in groups.values() {
-		if indices.len() <= 1 {
-			continue;
-		}
-
-		let path_components: Vec<Vec<String>> = indices
-			.iter()
-			.map(|&idx| {
-				let Some(exe_path) = games[idx].exe_path.as_ref() else {
-					return vec![];
-				};
-				let Some(parent) = exe_path.parent() else {
-					return vec![];
-				};
-				parent
-					.components()
-					.rev()
-					.map(|c| c.as_os_str().to_string_lossy().to_string())
-					.collect()
-			})
-			.collect();
-
-		for level in 1.. {
-			let mut seen: HashMap<&str, Vec<usize>> = HashMap::new();
-			for (i, components) in path_components.iter().enumerate() {
-				if let Some(comp) = components.get(level) {
-					seen.entry(comp.as_str()).or_default().push(i);
-				}
-			}
-
-			if seen.len() > 1 {
-				for (comp, member_indices) in &seen {
-					for &member_idx in member_indices {
-						games[indices[member_idx]].title_discriminator = Some(comp.to_string());
-					}
-				}
-				break;
-			}
-
-			if seen.is_empty() {
-				break;
-			}
-		}
-	}
 }
 
 pub async fn add_game(path: &Path) -> Result<Game> {
