@@ -334,7 +334,7 @@ impl CommandHandler {
 				Ok(last_added) => {
 					if let Some(handler) = Self::current() {
 						if let Some(game) = last_added {
-							handler.select_when_listed(game.provider_id, game.game_id);
+							handler.select_game_by_id(game.provider_id, &game.game_id);
 						}
 
 						handler.refresh_after_change();
