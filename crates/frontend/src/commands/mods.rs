@@ -361,15 +361,11 @@ impl CommandHandler {
 		let result = self
 			.database
 			.get_mod_or_installed(&game.provider_id, &game.game_id, mod_id)
-			.and_then(|game_mod| {
-				let state = game_mod.get_path_state(path, Some(game))?;
-				let text = game_mod.read_path_text(path, Some(game))?;
-				Ok((state.path, text))
-			});
+			.and_then(|game_mod| game_mod.get_path_state(path, Some(game)));
 
 		match result {
-			Ok((resolved_path, text)) => {
-				self.open_text_editor(resolved_path, text, title);
+			Ok(state) => {
+				self.open_text_editor(state.path, title);
 			}
 			Err(err) => {
 				notifications::error(&window, notifications::data(MessageContext::None, &err));

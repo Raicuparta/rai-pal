@@ -469,13 +469,6 @@ impl Mod {
 		})
 	}
 
-	pub fn read_path_text(&self, path: &str, game: Option<&Game>) -> Result<String> {
-		let mod_path = self.get_path(path)?;
-		let resolved_path = PathBuf::from(replace_tokens(&mod_path.path, game, self));
-
-		Ok(fs_err::read_to_string(resolved_path)?)
-	}
-
 	pub fn write_path_text(&self, path: &str, game: Option<&Game>, content: &str) -> Result {
 		let mod_path = self.get_path(path)?;
 		let resolved_path = PathBuf::from(replace_tokens(&mod_path.path, game, self));

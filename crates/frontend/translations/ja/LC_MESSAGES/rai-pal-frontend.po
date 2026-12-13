@@ -880,3 +880,7 @@ msgstr "すべてのModを再インストール"
 msgctxt "messages"
 msgid "Failed to reinstall all mods"
 msgstr "すべてのModの再インストールに失敗しました"
+
+msgctxt "textEditor"
+msgid "File too big :( Truncated and read-only."
+msgstr "ファイルが大きすぎます :( 切り詰められ、読み取り専用です。"

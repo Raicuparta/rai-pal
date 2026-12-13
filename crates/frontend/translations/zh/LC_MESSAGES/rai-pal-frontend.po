@@ -880,3 +880,7 @@ msgstr "重新安装所有模组"
 msgctxt "messages"
 msgid "Failed to reinstall all mods"
 msgstr "重新安装所有模组失败"
+
+msgctxt "textEditor"
+msgid "File too big :( Truncated and read-only."
+msgstr "文件太大 :( 已截断，且为只读。"

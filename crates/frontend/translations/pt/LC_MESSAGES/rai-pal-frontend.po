@@ -880,3 +880,7 @@ msgstr "Reinstalar todos os mods"
 msgctxt "messages"
 msgid "Failed to reinstall all mods"
 msgstr "Falha ao reinstalar todos os mods"
+
+msgctxt "textEditor"
+msgid "File too big :( Truncated and read-only."
+msgstr "Arquivo grande demais :( Truncado e somente leitura."

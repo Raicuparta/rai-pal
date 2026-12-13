@@ -9,6 +9,8 @@ export global TextEditorState {
     in-out property <int> reset-scroll-revision: 0;
     in-out property <bool> dirty: false;
     in-out property <bool> read-only: false;
+    in property <bool> wrap: false;
+    in property <bool> truncated: false;
 
     callback request-open-file;
     callback request-open-folder;
@@ -25,6 +27,8 @@ export component TextEditorPopup inherits CodeModal {
     has-copy-action: true;
     has-save-action: !TextEditorState.read-only;
     read-only: TextEditorState.read-only;
+    wrap: TextEditorState.wrap ? word-wrap : no-wrap;
+    large-file: TextEditorState.truncated;
     save-enabled: TextEditorState.dirty;
     save-action-key: { kind: ActionKind.save-text-editor, target: TextEditorState.title };
     scroll-revision: TextEditorState.scroll-revision;

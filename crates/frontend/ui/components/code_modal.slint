@@ -111,6 +111,7 @@ export component CodeModal inherits Modal {
     in property <bool> has-folder-actions: false;
     in property <bool> has-copy-action: false;
     in property <bool> has-save-action: false;
+    in property <bool> large-file: false;
     in property <bool> save-enabled: false;
     in property <ActionKey> save-action-key: { kind: ActionKind.none, target: "" };
     in property <int> scroll-revision: 0;
@@ -184,6 +185,14 @@ export component CodeModal inherits Modal {
                 clicked => {
                     root.request-open-file();
                 }
+            }
+
+            if root.large-file: Text {
+                text: @tr("textEditor" => "File too big :( Truncated and read-only.");
+                color: Theme.dimmed-foreground;
+                font-size: Theme.font-sm;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
             }
 
             Rectangle {

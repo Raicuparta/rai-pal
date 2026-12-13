@@ -880,3 +880,7 @@ msgstr "모든 모드 다시 설치"
 msgctxt "messages"
 msgid "Failed to reinstall all mods"
 msgstr "모든 모드를 다시 설치하지 못했습니다"
+
+msgctxt "textEditor"
+msgid "File too big :( Truncated and read-only."
+msgstr "파일이 너무 큽니다 :( 잘렸으며 읽기 전용입니다."

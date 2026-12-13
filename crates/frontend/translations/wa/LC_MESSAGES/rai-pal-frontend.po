@@ -880,3 +880,7 @@ msgstr "Waaaaaaah wah waah waah!"
 msgctxt "messages"
 msgid "Failed to reinstall all mods"
 msgstr "Waaaaaaah wah waah waah waah!"
+
+msgctxt "textEditor"
+msgid "File too big :( Truncated and read-only."
+msgstr "Waaah trop grand :( Waaah côpé et waaah lîjhe seule!"
