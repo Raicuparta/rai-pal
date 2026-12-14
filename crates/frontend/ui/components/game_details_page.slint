@@ -113,18 +113,6 @@ export component GameDetailsPage inherits HorizontalLayout {
                         padding-bottom: Theme.space-xs;
                     }
 
-                    if GameDetailsState.has-broken-mods: ActionButton {
-                        inset: Theme.space-md;
-                        text: @tr("gameModal" => "Reinstall all mods");
-                        icon: Icon.reinstall;
-                        tint: Theme.primary;
-                        action-key: { kind: ActionKind.game-mod-reinstall-all, target: "" };
-
-                        clicked => {
-                            ModActions.request-reinstall-all();
-                        }
-                    }
-
                     ActionButton {
                         inset: Theme.space-md;
                         text: @tr("gameModal" => "Update all mods");
@@ -135,6 +123,18 @@ export component GameDetailsPage inherits HorizontalLayout {
 
                         clicked => {
                             ModActions.request-update-all();
+                        }
+                    }
+
+                    ActionButton {
+                        inset: Theme.space-md;
+                        text: @tr("gameModal" => "Reinstall all mods");
+                        icon: Icon.reinstall;
+                        tint: GameDetailsState.has-broken-mods ? Theme.primary : transparent;
+                        action-key: { kind: ActionKind.game-mod-reinstall-all, target: "" };
+
+                        clicked => {
+                            ModActions.request-reinstall-all();
                         }
                     }
 

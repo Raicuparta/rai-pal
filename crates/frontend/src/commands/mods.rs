@@ -609,7 +609,9 @@ fn row_data(entry: GameMod, game: &Game) -> GameModData {
 			ActionGroup::Manage,
 			actions.action(ModActionKind::Reinstall, ActionKind::GameModInstall, ""),
 		);
+	}
 
+	if can_show_actions && installed && has_install {
 		let mut uninstall =
 			actions.action(ModActionKind::Uninstall, ActionKind::GameModUninstall, "");
 		uninstall.enabled = !info.has_installed_dependants;

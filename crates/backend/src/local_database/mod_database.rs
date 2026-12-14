@@ -600,7 +600,8 @@ impl ModDatabase for Db {
 				LEFT JOIN main.installed_mods im ON
 					g.exe_path_hash = im.exe_path_hash
 					AND m.id = im.mod_id
-				WHERE (im.mod_id IS NOT NULL AND im.install_kind = $4) OR {mod_matches_game}
+				WHERE (m.in_catalog = 1 OR im.mod_id IS NOT NULL)
+					AND ((im.mod_id IS NOT NULL AND im.install_kind = $4) OR {mod_matches_game})
 			),
 			installed_dependencies AS (
 				SELECT dependant.mod_id AS mod_id, dependency.value AS dependency
