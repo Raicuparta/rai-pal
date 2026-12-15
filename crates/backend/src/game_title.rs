@@ -36,8 +36,15 @@ pub fn get_normalized_titles(title: &str) -> Vec<String> {
 	normalized_titles
 }
 
+const MAX_NORMALIZED_EXECUTABLE_BYTES: usize = 128;
+
 pub fn normalize_executable_name(name: &str) -> String {
-	normalize_title(name)
+	let normalized = normalize_title(name);
+	let mut end = normalized.len().min(MAX_NORMALIZED_EXECUTABLE_BYTES);
+	while end > 0 && !normalized.is_char_boundary(end) {
+		end -= 1;
+	}
+	normalized[..end].to_string()
 }
 
 fn normalize_title(title: &str) -> String {
