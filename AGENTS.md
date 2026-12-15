@@ -2,36 +2,11 @@
 
 Rai Pal is a Slint desktop app. The Rust workspace is at the repository root: `crates/backend` has shared logic, `crates/frontend` has the UI and app runtime, and `crates/proc-macros` has shared derive macros.
 
-## Finding things
-
-Avoid system-wide searches when you're looking for stuff. If the user is likely to know where something is, ask first before starting a long task.
-
-## Commits
-
-When asked to commit anything, use simple commit messages, no description.
-
-## Quality
-
-These are all important:
-
-- Always prefer type-safe solutions.
-- Avoid repetition (especially easy mistake to make when something needs to be represented on both Rust side and Slint side, or on multiple Rust crates).
-- For enums and similar types, avoid structuring the code in a way that means adding one new element (like one new possible enum value) means changing the code in many places. Type safety should mean the code won't compile until all variants are handled, and the number of required changes per new added variant should be minimal.
-- Code must be easy to reason about (splitting large files is good when it makes sense, but gotta avoid adding too much indirection, etc).
-- Always pick the simplest solution that follows the points above.
-
-## APIs
-
-None of the crates in this repo are meant for external usage. We don't have to care about backwards compatibility of the Rust/Slint APIs. It's also important to lean towards code simplicity vs making the API more usable for third parties (since they don't exist). One good example to avoid is making lots of getters for structs; we should instead just expose struct properties directly. So avoid anything that complicates the code for reasons that don't make sense for private crates.
-
-## Formatting
-
-Ignore warnings, clippy, and formatting until the implementation is confirmed correct. Run `scripts/check.sh --full` before committing if asked to commit (`scripts/check.sh` alone only runs the fast checks: formatting and translations).
-
 ## Running the app
 
 - `scripts/dev.sh` — app with the MCP server enabled.
 - `scripts/dev.sh --live` — live preview (no bundled translations).
+- `scripts/check.sh` — fast checks (formatting and translations).
 - `scripts/check.sh --full` — compile-check the app.
 - Backend logs go to stdout/stderr.
 
@@ -70,18 +45,3 @@ Put logic that isn't specific to the UI in `rai-pal-backend` instead of duplicat
 
 Errors use thiserror enums in `crates/backend/src/result.rs`. Errors reach the UI mostly as strings. `fs-err` already adds useful context; for dependency `io::Error`s and similar, add context with `thiserror-context` whenever the error can reach the user.
 
-## Tests
-
-Don't add tests unless asked. If a change warrants tests (especially near existing tests), ask first.
-
-## Comments
-
-Never write comments in your code, unless asked to. Rare exception only for extremely weird hacks that can't be understood without extra context, and in those cases the comments musto only explain why, never what. Never remove comments that were already there.
-
-## Markdown
-
-Any time you're writing markdown, never enforce a max width by adding newlines. Let lines be as long as they can except for specific stuff like tables etc.
-
-## Verifying results
-
-By default, don't try to verify results via slow processes like looking at the node tree via MCP, screenshots, etc, unless asked to iterate on many tasks and testing is really necessary. If visual validation is required, prefer asking the user to check, explaining what needs to be verified. The slower verification via MCP and possibly visually via screenshots is acceptable when doing lots of unattended iteration, or when specifically asked to validate by yourself.
